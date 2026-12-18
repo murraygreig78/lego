@@ -12,5 +12,5 @@
 		onerror={() => (failed = true)}
 	/>
 {:else}
-	<span class="shrink-0 rounded bg-stone-100 {className}"></span>
+	<span class="shrink-0 rounded-sm bg-ink {className}"></span>
 {/if}

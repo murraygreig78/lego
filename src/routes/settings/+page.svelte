@@ -16,11 +16,12 @@
 	}
 </script>
 
-<h1 class="text-2xl font-bold">Settings</h1>
+<p class="mt-6 label">Admin</p>
+<h1 class="mt-1 text-3xl font-semibold tracking-tight">Settings</h1>
 
 <form class="mt-6" onsubmit={save}>
-	<label class="block font-medium" for="key">Rebrickable API key</label>
-	<p class="mt-1 text-sm text-stone-600">
+	<label class="block label" for="key">Rebrickable API key</label>
+	<p class="mt-2 text-sm leading-6 text-soft">
 		Set inventories come from Rebrickable. Create a free account, then copy the key from your
 		account's Settings → API page. The key is stored only in this browser and sent only to
 		Rebrickable.
@@ -31,10 +32,8 @@
 		oninput={() => (saved = false)}
 		autocomplete="off"
 		spellcheck="false"
-		class="mt-3 w-full rounded-lg border border-stone-300 bg-white px-3 py-3 font-mono text-sm"
+		class="mt-3 w-full field font-mono text-sm"
 	/>
-	<button class="mt-3 rounded-lg bg-stone-900 px-5 py-3 font-semibold text-white" type="submit">
-		Save
-	</button>
-	{#if saved}<span class="ml-3 text-sm text-green-700">Saved</span>{/if}
+	<button class="mt-3 btn-primary w-full" type="submit"> Save </button>
+	{#if saved}<p class="mt-2 text-sm font-semibold text-accent">Saved</p>{/if}
 </form>

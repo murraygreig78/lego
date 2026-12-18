@@ -41,14 +41,15 @@
 	}
 </script>
 
-<h1 class="text-2xl font-bold">Is this set complete?</h1>
-<p class="mt-2 text-stone-600">
+<p class="mt-6 label">Set check</p>
+<h1 class="mt-1 text-3xl font-semibold tracking-tight">Is this set complete?</h1>
+<p class="mt-2 text-sm leading-6 text-soft">
 	Enter the set number. You'll get its official parts list to count against, then a report you can
 	print showing what's there and what's missing.
 </p>
 
 {#if !hasKey}
-	<p class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+	<p class="mt-4 rounded-md border border-accent/40 bg-accent-wash p-3 text-sm">
 		Add your Rebrickable API key in <a class="underline" href={resolve('/settings')}>Settings</a> before
 		looking up a set.
 	</p>
@@ -62,27 +63,28 @@
 		inputmode="text"
 		autocomplete="off"
 		placeholder="Set number, e.g. 75192"
-		class="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-3 text-lg"
+		class="min-w-0 flex-1 field font-mono text-lg"
 	/>
-	<button class="rounded-lg bg-stone-900 px-5 py-3 font-semibold text-white" type="submit">
-		Check
-	</button>
+	<button class="btn-primary" type="submit"> Check </button>
 </form>
-{#if error}<p class="mt-2 text-sm text-red-700">{error}</p>{/if}
+{#if error}<p class="mt-2 text-sm text-accent">{error}</p>{/if}
 
 {#if recent.length}
-	<h2 class="mt-10 text-sm font-semibold tracking-wide text-stone-500 uppercase">In progress</h2>
-	<ul class="mt-2 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+	<h2 class="mt-10 mb-3 label">In progress</h2>
+	<ul class="divide-y divide-line card">
 		{#each recent as r (r.setNum)}
 			<li>
 				<a
-					class="flex items-center justify-between px-3 py-3"
+					class="flex items-center justify-between gap-3 px-4 py-3"
 					href={resolve('/set/[setNum]', { setNum: r.setNum })}
 				>
 					<span>
-						<span class="font-medium">{r.name}</span> <span class="text-stone-500">{r.setNum}</span>
+						<span class="font-semibold">{r.name}</span>
+						<span class="font-mono text-sm text-muted">{r.setNum}</span>
 					</span>
-					<span class="tabular-nums">{r.percent}%</span>
+					<span class="font-mono text-sm {r.percent === 100 ? 'text-accent' : 'text-soft'}">
+						{r.percent}%
+					</span>
 				</a>
 			</li>
 		{/each}

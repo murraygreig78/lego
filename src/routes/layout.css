@@ -1,25 +1,109 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/*
+ * Industrial Swiss, taken from the fitness app's default theme: light surfaces, hairline
+ * borders, Inter, tabular figures, one International Orange accent, small radii, no shadows.
+ * Use the semantic colours below rather than Tailwind's palette, so the theme stays in one place.
+ */
+@theme {
+	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+	--color-ink: #f8f9fa; /* page */
+	--color-panel: #ffffff; /* cards, inputs */
+	--color-line: #e5e7eb; /* hairlines */
+	--color-line-strong: #d1d5db; /* outlined buttons, inputs */
+	--color-body: #111827; /* text */
+	--color-soft: #374151; /* secondary text */
+	--color-muted: #6b7280; /* labels, captions */
+	--color-accent: #ff4f00; /* International Orange: primary actions, progress, done */
+	--color-accent-ink: #ffffff; /* text on accent */
+	--color-accent-wash: #fff1ea; /* tinted notices */
+
+	--radius-sm: 0.25rem;
+	--radius-md: 0.375rem;
+	--radius-lg: 0.5rem;
+}
+
+/* Small uppercase section label. */
+@utility label {
+	font-size: 0.75rem;
+	line-height: 1rem;
+	font-weight: 600;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--color-muted);
+}
+
+@utility card {
+	border: 1px solid var(--color-line);
+	border-radius: var(--radius-md);
+	background: var(--color-panel);
+}
+
+@utility btn-primary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--radius-md);
+	background: var(--color-accent);
+	color: var(--color-accent-ink);
+	font-size: 0.875rem;
+	font-weight: 600;
+	padding: 0.75rem 1.25rem;
+	&:disabled {
+		opacity: 0.4;
+	}
+}
+
+@utility btn-secondary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--color-line-strong);
+	border-radius: var(--radius-md);
+	background: var(--color-panel);
+	color: var(--color-body);
+	font-size: 0.875rem;
+	font-weight: 600;
+	padding: 0.75rem 1.25rem;
+}
+
+@utility field {
+	border: 1px solid var(--color-line-strong);
+	border-radius: var(--radius-md);
+	background: var(--color-panel);
+	padding: 0.75rem;
+	&:focus {
+		outline: 2px solid var(--color-accent);
+		outline-offset: -1px;
+	}
+}
 
 html {
-	background: #f5f5f4;
+	background: var(--color-ink);
 }
 
 body {
 	margin: 0;
 	min-height: 100dvh;
-	color: #1c1917;
-	font-family:
-		ui-sans-serif,
-		system-ui,
-		-apple-system,
-		'Segoe UI',
-		sans-serif;
+	background: var(--color-ink);
+	color: var(--color-body);
+	font-family: var(--font-sans);
+	letter-spacing: -0.01em;
 	-webkit-tap-highlight-color: transparent;
+}
+
+.font-mono,
+.tabular-nums {
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.03em;
 }
 
 button,
 input {
 	font: inherit;
+	letter-spacing: inherit;
 }
 
 @media print {

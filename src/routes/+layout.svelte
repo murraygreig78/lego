@@ -1,12 +1,12 @@
 <script lang="ts">
 	import './layout.css';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { APP_NAME } from '$lib/app';
+	import Nav from '$lib/components/Nav.svelte';
 
 	let { children } = $props();
 
-	const isReport = $derived(page.url.pathname.endsWith('/report'));
+	const isReport = $derived(page.route.id === '/set/[setNum]/report');
 </script>
 
 <svelte:head>
@@ -16,11 +16,8 @@
 {#if isReport}
 	{@render children()}
 {:else}
-	<header class="no-print mx-auto flex max-w-2xl items-center justify-between px-4 pt-4">
-		<a href={resolve('/')} class="text-lg font-bold tracking-tight">{APP_NAME}</a>
-		<a href={resolve('/settings')} class="text-sm text-stone-600 underline">Settings</a>
-	</header>
-	<main class="mx-auto max-w-2xl px-4 pt-4 pb-24">
+	<main class="mx-auto min-h-dvh max-w-lg px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-24">
 		{@render children()}
 	</main>
+	<Nav />
 {/if}

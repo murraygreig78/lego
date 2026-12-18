@@ -12,6 +12,16 @@ A mobile-first PWA that checks a used building-brick set against its Rebrickable
 - `src/lib/rebrickable.ts`: API client, validated with Zod. Tests use fixtures in `tests/fixtures`, never live calls
 - `src/lib/db.ts`: Dexie storage (inventories, checks, settings)
 
+## Design
+
+Industrial Swiss, matching the fitness app's default theme. Tokens and shared classes are in `src/routes/layout.css`.
+
+- Use the semantic colours (`ink`, `panel`, `line`, `line-strong`, `body`, `soft`, `muted`, `accent`, `accent-ink`, `accent-wash`), not Tailwind's palette
+- One accent, International Orange (`accent`), for primary actions, progress and done states. No second accent colour
+- Shared classes: `label` (small uppercase section label), `card`, `btn-primary`, `btn-secondary`, `field`
+- Inter (self-hosted), numbers in `font-mono`, small radii, no shadows, hairline borders
+- Icons: line icons on a 24px grid with a 1.8 stroke (`src/lib/components/Icon.svelte`)
+
 ## Rules
 
 - Done means `npm run check`, `npm test` and `npm run lint` pass
