@@ -74,93 +74,101 @@
 </script>
 
 {#if loading}
-	<p class="text-stone-500">Loading parts list…</p>
+	<p class="pt-10 text-sm text-muted">Loading parts list…</p>
 {:else if error}
-	<p class="rounded-lg border border-red-300 bg-red-50 p-3 text-red-800">{error}</p>
-	<a class="mt-4 inline-block underline" href={resolve('/')}>Back</a>
+	<p class="mt-6 rounded-md border border-accent/40 bg-accent-wash p-3 text-sm">{error}</p>
+	<a class="mt-4 btn-secondary w-full" href={resolve('/')}>Back</a>
 {:else if set}
-	<div class="flex gap-4">
+	<div class="mt-4 flex gap-4">
 		{#if set.imgUrl}
-			<img src={set.imgUrl} alt="" class="h-20 w-28 rounded bg-white object-contain" />
+			<img src={set.imgUrl} alt="" class="h-20 w-28 shrink-0 card object-contain p-1" />
 		{/if}
 		<div>
-			<h1 class="text-xl leading-tight font-bold">{set.name}</h1>
-			<p class="text-sm text-stone-600">{set.setNum} · {set.year} · {summary.needed} parts</p>
+			<p class="label">Set {set.setNum}</p>
+			<h1 class="mt-1 text-xl leading-tight font-semibold tracking-tight">{set.name}</h1>
+			<p class="mt-1 text-sm text-muted">{set.year} · {summary.needed} parts</p>
 		</div>
 	</div>
 
 	<div
-		class="sticky top-0 z-10 -mx-4 mt-4 border-b border-stone-200 bg-stone-100/95 px-4 py-3 backdrop-blur"
+		class="sticky top-0 z-10 -mx-4 mt-4 border-b border-line bg-ink/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md"
 	>
 		<div class="flex items-baseline justify-between">
-			<span class="text-2xl font-bold tabular-nums">{summary.found} / {summary.needed}</span>
-			<span
-				class="tabular-nums {summary.complete ? 'font-semibold text-green-700' : 'text-stone-600'}"
-			>
+			<span class="font-mono text-3xl font-semibold">
+				{summary.found}<span class="text-muted">/{summary.needed}</span>
+			</span>
+			<span class="text-sm font-semibold {summary.complete ? 'text-accent' : 'text-soft'}">
 				{summary.complete ? 'Complete' : `${summary.missing} missing`}
 			</span>
 		</div>
-		<div class="mt-2 h-2 overflow-hidden rounded bg-stone-300">
-			<div class="h-full bg-green-600" style="width: {summary.percent}%"></div>
+		<div class="mt-2 h-1.5 overflow-hidden rounded-sm bg-line">
+			<div class="h-full bg-accent" style="width: {summary.percent}%"></div>
 		</div>
 		<div class="mt-3 flex gap-2 text-sm" role="tablist">
 			{#each [['todo', 'To find'], ['all', 'All'], ['done', 'Done']] as [value, label] (value)}
 				<button
 					role="tab"
 					aria-selected={filter === value}
-					class="rounded-full px-3 py-1 {filter === value ? 'bg-stone-900 text-white' : 'bg-white'}"
+					class="rounded-md border px-3 py-1.5 font-semibold {filter === value
+						? 'border-body bg-body text-panel'
+						: 'border-line-strong bg-panel text-soft'}"
 					onclick={() => (filter = value as Filter)}
 				>
 					{label}
 				</button>
 			{/each}
-			<a class="ml-auto rounded-full bg-white px-3 py-1 font-medium" href={reportHref}>Report</a>
+			<a
+				class="ml-auto rounded-md bg-accent px-3 py-1.5 font-semibold text-accent-ink"
+				href={reportHref}
+			>
+				Report
+			</a>
 		</div>
 	</div>
 
 	{#if groups.length === 0}
-		<p class="mt-6 text-stone-600">
+		<p class="mt-6 text-sm text-muted">
 			{filter === 'todo' ? 'Nothing left to find.' : 'Nothing here yet.'}
 		</p>
 	{/if}
 
 	{#each groups as group (group.colour)}
-		<h2 class="mt-6 flex items-center gap-2 text-sm font-semibold">
+		<h2 class="mt-6 mb-2 flex items-center gap-2 label">
 			<span
-				class="inline-block size-4 rounded-sm border border-stone-400"
+				class="inline-block size-3.5 rounded-sm border border-line-strong"
 				style="background:#{group.rgb}"
 			></span>
 			{group.colour}
 		</h2>
-		<ul class="mt-2 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
+		<ul class="divide-y divide-line card">
 			{#each group.rows as row (row.key)}
 				<li class="flex items-center gap-3 px-3 py-2">
 					<PartImage src={row.imgUrl} class="size-12" />
 					<div class="min-w-0 flex-1">
-						<p class="truncate text-sm font-medium">{row.partName}</p>
-						<p class="text-xs text-stone-500">
+						<p class="truncate text-sm font-semibold">{row.partName}</p>
+						<p class="font-mono text-xs text-muted">
 							{row.partNum}{row.spares ? ` · +${row.spares} spare` : ''}
 						</p>
 					</div>
 					<div class="flex items-center gap-1">
 						<button
-							class="size-9 rounded-lg bg-stone-100 text-lg"
+							class="size-9 rounded-md border border-line-strong bg-panel text-lg"
 							aria-label="One fewer {row.partName}"
 							onclick={() => setCount(row.key, row.found - 1)}
 						>
 							−
 						</button>
 						<button
-							class="w-16 text-center tabular-nums {row.missing === 0 && row.needed > 0
-								? 'font-semibold text-green-700'
-								: ''}"
+							class="w-16 text-center font-mono text-sm {row.missing === 0 && row.needed > 0
+								? 'font-semibold text-accent'
+								: 'text-soft'}"
 							title="Mark all found"
 							onclick={() => setCount(row.key, row.needed)}
 						>
 							{row.found}/{row.needed}
 						</button>
 						<button
-							class="size-9 rounded-lg bg-stone-900 text-lg text-white"
+							class="size-9 rounded-md bg-accent text-lg text-accent-ink"
 							aria-label="One more {row.partName}"
 							onclick={() => setCount(row.key, row.found + 1)}
 						>
@@ -172,8 +180,8 @@
 		</ul>
 	{/each}
 
-	<div class="mt-10 flex gap-4 text-sm text-stone-600">
-		<button class="underline" onclick={() => load(true)}>Refresh parts list</button>
-		<button class="underline" onclick={reset}>Clear counts</button>
+	<div class="mt-10 grid grid-cols-2 gap-2">
+		<button class="btn-secondary" onclick={() => load(true)}>Refresh parts list</button>
+		<button class="btn-secondary" onclick={reset}>Clear counts</button>
 	</div>
 {/if}
