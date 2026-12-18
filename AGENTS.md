@@ -7,7 +7,7 @@ Guidance for AI coding agents. `CLAUDE.md` imports this file.
 A mobile-first PWA that checks a used building-brick set against its Rebrickable parts list and prints a report. The product plan is private: if `reference/PRODUCT.md` exists locally, read it before product or wording changes, and never copy its contents into tracked files.
 
 - SvelteKit with the static adapter (GitHub Pages), Svelte 5 runes, TypeScript strict, Tailwind 4
-- No server: the user's Rebrickable key lives in IndexedDB and calls go straight from the browser
+- No server: calls go straight from the browser to Rebrickable. The key comes from Settings (IndexedDB) or, failing that, `VITE_REBRICKABLE_API_KEY` built in from the `REBRICKABLE_API_KEY` GitHub secret. A built-in key is public; it must move to a server before the app is opened to strangers
 - `src/lib/checklist.ts`: the pure logic that decides found, missing and complete. Every change here needs a Vitest test in `tests/`
 - `src/lib/rebrickable.ts`: API client, validated with Zod. Tests use fixtures in `tests/fixtures`, never live calls
 - `src/lib/db.ts`: Dexie storage (inventories, checks, settings)

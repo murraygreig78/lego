@@ -6,7 +6,7 @@ Version 0.1: enter a set number, count parts by hand with + and −, and print a
 
 ## Daily use
 
-1. Open **Settings** and paste your Rebrickable API key (free account at rebrickable.com, then Settings → API). It is stored only in this browser.
+1. If the site was built with a Rebrickable key (see Deploy), there is nothing to set up. Otherwise open **Settings** and paste a key (free account at rebrickable.com, then Settings → API). A key saved in Settings stays in that browser and overrides the built-in one.
 2. On the home screen, enter the set number from the box or manual (`75192` or `75192-1`).
 3. Count parts by colour. Tap the count (for example `0/4`) to mark that part all found. **To find** shows what is still missing.
 4. Open **Report** to print or save a PDF, or download the missing parts as a CSV to import into Rebrickable.
@@ -35,8 +35,11 @@ The workflow in `.github/workflows/pages.yml` runs the checks and tests, then bu
 
 1. Create an empty GitHub repository (for example `lego`) and push this one to it.
 2. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Push to `main`, or run the **Deploy GitHub Pages** workflow by hand.
-4. Open `https://<user>.github.io/<repo-name>/` and add your API key in Settings. Data is per origin, so the live site starts empty.
+3. Optional: in **Settings → Secrets and variables → Actions**, add a repository secret named `REBRICKABLE_API_KEY` with your Rebrickable key. The deploy builds it into the app, so nobody has to paste a key. **It is then readable by anyone who views the site's JavaScript**: fine for testing, but move it to a server before the app is public.
+4. Push to `main`, or run the **Deploy GitHub Pages** workflow by hand.
+5. Open `https://<user>.github.io/<repo-name>/`. Data is per origin, so the live site starts empty.
+
+For local development, put `VITE_REBRICKABLE_API_KEY=<key>` in `.env` (never committed), or paste a key in Settings.
 
 Set pages (`/set/<number>`) are not pre-built. GitHub Pages serves `404.html` for them, which boots the app and shows the right page.
 

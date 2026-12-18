@@ -3,7 +3,8 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { buildChecklist, summarise } from '$lib/checklist';
-	import { getApiKey, getInventory, recentChecks } from '$lib/db';
+	import { resolveApiKey } from '$lib/api-key';
+	import { getInventory, recentChecks } from '$lib/db';
 	import { normaliseSetNumber } from '$lib/rebrickable';
 
 	type Recent = { setNum: string; name: string; percent: number; updatedAt: string };
@@ -14,7 +15,7 @@
 	let recent = $state<Recent[]>([]);
 
 	onMount(async () => {
-		hasKey = Boolean(await getApiKey());
+		hasKey = Boolean(await resolveApiKey());
 		const checks = await recentChecks();
 		recent = await Promise.all(
 			checks.map(async ({ check, set }) => {
