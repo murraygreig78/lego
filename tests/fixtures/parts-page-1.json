@@ -1,0 +1,45 @@
+{
+	"count": 3,
+	"next": "https://rebrickable.com/api/v3/lego/sets/40000-1/parts/?inc_minifig_parts=1&page=2&page_size=1000",
+	"previous": null,
+	"results": [
+		{
+			"id": 1,
+			"inv_part_id": 1,
+			"part": {
+				"part_num": "3001",
+				"name": "Brick 2 x 4",
+				"part_cat_id": 11,
+				"part_url": "https://example.test/3001",
+				"part_img_url": "https://example.test/3001.jpg",
+				"external_ids": {},
+				"print_of": null
+			},
+			"color": { "id": 4, "name": "Red", "rgb": "C91A09", "is_trans": false, "external_ids": {} },
+			"set_num": "40000-1",
+			"quantity": 4,
+			"is_spare": false,
+			"element_id": "300121",
+			"num_sets": 100
+		},
+		{
+			"id": 2,
+			"inv_part_id": 2,
+			"part": {
+				"part_num": "3023",
+				"name": "Plate 1 x 2",
+				"part_cat_id": 14,
+				"part_url": "https://example.test/3023",
+				"part_img_url": null,
+				"external_ids": {},
+				"print_of": null
+			},
+			"color": { "id": 0, "name": "Black", "rgb": "05131D", "is_trans": false, "external_ids": {} },
+			"set_num": "40000-1",
+			"quantity": 2,
+			"is_spare": false,
+			"element_id": "302326",
+			"num_sets": 100
+		}
+	]
+}

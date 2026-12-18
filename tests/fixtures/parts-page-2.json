@@ -1,0 +1,26 @@
+{
+	"count": 3,
+	"next": null,
+	"previous": "https://rebrickable.com/api/v3/lego/sets/40000-1/parts/?inc_minifig_parts=1&page_size=1000",
+	"results": [
+		{
+			"id": 3,
+			"inv_part_id": 3,
+			"part": {
+				"part_num": "3001",
+				"name": "Brick 2 x 4",
+				"part_cat_id": 11,
+				"part_url": "https://example.test/3001",
+				"part_img_url": "https://example.test/3001.jpg",
+				"external_ids": {},
+				"print_of": null
+			},
+			"color": { "id": 4, "name": "Red", "rgb": "C91A09", "is_trans": false, "external_ids": {} },
+			"set_num": "40000-1",
+			"quantity": 1,
+			"is_spare": true,
+			"element_id": null,
+			"num_sets": 100
+		}
+	]
+}

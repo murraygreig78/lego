@@ -1,0 +1,10 @@
+{
+	"set_num": "40000-1",
+	"name": "Fixture Set",
+	"year": 2020,
+	"theme_id": 1,
+	"num_parts": 7,
+	"set_img_url": "https://example.test/set.jpg",
+	"set_url": "https://example.test/sets/40000-1/",
+	"last_modified_dt": "2020-01-01T00:00:00Z"
+}

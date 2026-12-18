@@ -1,0 +1,12 @@
+{
+	"name": "Set Check",
+	"short_name": "Set Check",
+	"description": "Check a used set against its parts list and print what is missing.",
+	"start_url": "./",
+	"scope": "./",
+	"display": "standalone",
+	"orientation": "portrait",
+	"background_color": "#f5f5f4",
+	"theme_color": "#f5f5f4",
+	"icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
