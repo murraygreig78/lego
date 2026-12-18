@@ -30,6 +30,9 @@ jobs:
         env:
           # The site lives under /<repo-name>/ on GitHub Pages.
           BASE_PATH: /${{ github.event.repository.name }}
+          # Rebrickable key from Settings → Secrets and variables → Actions. It ends up in the
+          # site's public JavaScript, so it is readable by anyone. Fine for testing only.
+          VITE_REBRICKABLE_API_KEY: ${{ secrets.REBRICKABLE_API_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build

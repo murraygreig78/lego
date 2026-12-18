@@ -31,11 +31,11 @@ db.version(1).stores({
 	settings: 'key'
 });
 
-export async function getApiKey(): Promise<string> {
+export async function getSavedApiKey(): Promise<string> {
 	return (await db.settings.get('rebrickableApiKey'))?.value ?? '';
 }
 
-export async function setApiKey(value: string): Promise<void> {
+export async function setSavedApiKey(value: string): Promise<void> {
 	const trimmed = value.trim();
 	if (trimmed) await db.settings.put({ key: 'rebrickableApiKey', value: trimmed });
 	else await db.settings.delete('rebrickableApiKey');
