@@ -1,0 +1,126 @@
+/**
+ * Pure logic for assigning detected pieces in a photo to checklist rows. Counts stay the single
+ * source of truth: assigning a piece adds one to its row, and undoing it takes one off.
+ */
+import type { ChecklistRow, Counts } from './checklist';
+import { colourDistance } from './colour';
+import type { DetectedPiece } from './detect';
+
+export type PhotoPiece = DetectedPiece & {
+	/** The checklist row (`partNum:colorId`) this piece was counted towards. */
+	assignedKey?: string;
+	/** Marked by the user as not a piece (a shadow, a crumb, the mat's edge). */
+	ignored?: boolean;
+};
+
+/** Changes to apply to counts, keyed by row. */
+export type CountDelta = Record<string, number>;
+
+export type PieceChange = { pieces: PhotoPiece[]; delta: CountDelta };
+
+function addTo(delta: CountDelta, key: string | undefined, n: number): void {
+	if (!key) return;
+	delta[key] = (delta[key] ?? 0) + n;
+	if (delta[key] === 0) delete delta[key];
+}
+
+/** Assigns a piece to a row, moves it to another row, or unassigns it (`key` null). */
+export function assignPiece(
+	pieces: PhotoPiece[],
+	pieceId: string,
+	key: string | null
+): PieceChange {
+	const delta: CountDelta = {};
+	const next = pieces.map((piece) => {
+		if (piece.id !== pieceId || piece.assignedKey === (key ?? undefined)) return piece;
+		addTo(delta, piece.assignedKey, -1);
+		addTo(delta, key ?? undefined, 1);
+		const updated: PhotoPiece = { ...piece, ignored: false };
+		if (key) updated.assignedKey = key;
+		else delete updated.assignedKey;
+		return updated;
+	});
+	return { pieces: next, delta };
+}
+
+/** Marks a piece as not a piece (unassigning it first), or restores it. */
+export function ignorePiece(pieces: PhotoPiece[], pieceId: string, ignored: boolean): PieceChange {
+	const delta: CountDelta = {};
+	const next = pieces.map((piece) => {
+		if (piece.id !== pieceId) return piece;
+		const updated: PhotoPiece = { ...piece, ignored };
+		if (ignored && piece.assignedKey) {
+			addTo(delta, piece.assignedKey, -1);
+			delete updated.assignedKey;
+		}
+		return updated;
+	});
+	return { pieces: next, delta };
+}
+
+/** What deleting a photo takes off the counts. */
+export function removalDelta(pieces: PhotoPiece[]): CountDelta {
+	const delta: CountDelta = {};
+	for (const piece of pieces) addTo(delta, piece.assignedKey, -1);
+	return delta;
+}
+
+/** Applies a delta, never letting a count drop below zero. */
+export function applyDelta(counts: Counts, delta: CountDelta): Counts {
+	const next = { ...counts };
+	for (const [key, n] of Object.entries(delta)) {
+		const value = Math.max(0, (next[key] ?? 0) + n);
+		if (value) next[key] = value;
+		else delete next[key];
+	}
+	return next;
+}
+
+export type PhotoSummary = { pieces: number; assigned: number; toAssign: number; ignored: number };
+
+export function photoSummary(pieces: PhotoPiece[]): PhotoSummary {
+	const ignored = pieces.filter((p) => p.ignored).length;
+	const assigned = pieces.filter((p) => p.assignedKey).length;
+	const count = pieces.length - ignored;
+	return { pieces: count, assigned, toAssign: count - assigned, ignored };
+}
+
+/** The next piece still to assign after `currentId`, in reading order, wrapping round. */
+export function nextToAssign(pieces: PhotoPiece[], currentId: string | null): string | null {
+	const open = (p: PhotoPiece) => !p.ignored && !p.assignedKey;
+	const start = currentId ? pieces.findIndex((p) => p.id === currentId) : -1;
+	for (let i = 1; i <= pieces.length; i++) {
+		const piece = pieces[(start + i + pieces.length) % pieces.length];
+		if (piece && open(piece) && piece.id !== currentId) return piece.id;
+	}
+	return null;
+}
+
+/**
+ * Orders checklist rows for a photographed piece: closest colour first (photo colours drift with
+ * the light, so this is a ranking, not a match), then parts still missing before parts already
+ * found, then by name.
+ */
+export function rankCandidates(rows: ChecklistRow[], pieceRgb: string): ChecklistRow[] {
+	const distance = new Map<string, number>();
+	for (const row of rows) {
+		if (!distance.has(row.colorRgb))
+			distance.set(row.colorRgb, colourDistance(pieceRgb, row.colorRgb));
+	}
+	return [...rows].sort(
+		(a, b) =>
+			(distance.get(a.colorRgb) ?? 0) - (distance.get(b.colorRgb) ?? 0) ||
+			Number(a.missing === 0) - Number(b.missing === 0) ||
+			a.partName.localeCompare(b.partName)
+	);
+}
+
+/** Rows whose name, part number or colour contains every word of the query. */
+export function searchRows(rows: ChecklistRow[], query: string): ChecklistRow[] {
+	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+	if (words.length === 0) return rows;
+	return rows.filter((row) => {
+		const text = `${row.partName} ${row.partNum} ${row.colorName}`.toLowerCase();
+		return words.every((w) => text.includes(w));
+	});
+}
