@@ -9,12 +9,12 @@ Enter a set number, then count parts by hand with + and −, or photograph the p
 1. If the site was built with a Rebrickable key (see Deploy), there is nothing to set up. Otherwise open **Settings** and paste a key (free account at rebrickable.com, then Settings → API). A key saved in Settings stays in that browser and overrides the built-in one.
 2. On the home screen, enter the set number from the box or manual (`75192` or `75192-1`).
 3. Count parts by colour. Tap the count (for example `0/4`) to mark that part all found. **To find** shows what is still missing.
-4. Or tap **Photograph pieces**. Spread a batch of pieces on a plain matte mat in a colour none of them share, with no pieces touching, and take a photo from straight above. The app outlines each piece it finds; tap one, then pick the part from the list (closest colours first). To narrow it, tap a colour or type one: part of a word works, and grey finds gray. Each piece you assign adds one to that part's count. Mark shadows and crumbs as **Not a piece**. Deleting a photo takes its pieces off the count.
+4. Or tap **Photograph pieces**. Spread a batch of pieces on a plain matte mat in a colour none of them share, with no pieces touching, and take a photo from straight above. The app outlines each piece it finds; tap one, then pick the part from the list (closest colours first). To narrow it, tap a colour or type one: part of a word works, and grey finds gray. Each piece you assign adds one to that part's count. Mark shadows and crumbs as **Not a piece**. If one outline holds several touching pieces, tap **More than one piece**, choose how many and tap **Split**: the app looks for where they meet by shape or colour, and otherwise divides the outline evenly. **Join back** undoes a split. Deleting a photo takes its pieces off the count.
 5. Open **Report** to print or save a PDF, or download the missing parts as a CSV to import into Rebrickable.
 
 Spare parts are listed but never decide whether a set is complete.
 
-Photos are resized on the phone and kept in the browser's storage (IndexedDB). Nothing is uploaded. Piece finding is simple image processing, not recognition: pieces that touch are found as one, and pieces close to the mat's colour may be missed. You confirm every piece.
+Photos are resized on the phone and kept in the browser's storage (IndexedDB). Nothing is uploaded. Piece finding is simple image processing, not recognition: pieces that touch are found as one until you split them, and pieces close to the mat's colour may be missed. You confirm every piece.
 
 ## Develop
 

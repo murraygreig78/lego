@@ -112,12 +112,13 @@ function morph(mask: Uint8Array, width: number, height: number, erode: boolean):
 	return out;
 }
 
-export function detectPieces(pixels: Pixels, options: DetectOptions = {}): Detection {
+/**
+ * Marks every pixel that differs from the mat (1) or looks like the mat (0), after cleaning up
+ * specks and small gaps. The mat's colour is estimated from the image's edges.
+ */
+export function foregroundMask(pixels: Pixels): { mask: Uint8Array; background: string } {
 	const { width, height, data } = pixels;
 	const total = width * height;
-	const minArea = Math.max(8, (options.minArea ?? 0.00008) * total);
-	const maxArea = (options.maxArea ?? 0.25) * total;
-
 	const samples = borderSamples(pixels);
 	const bg: [number, number, number] = [
 		median(samples.map((s) => s[0])),
@@ -140,6 +141,21 @@ export function detectPieces(pixels: Pixels, options: DetectOptions = {}): Detec
 	// Opening removes specks of noise; closing then fills small gaps such as stud highlights.
 	mask = morph(morph(mask, width, height, true), width, height, false);
 	mask = morph(morph(mask, width, height, false), width, height, true);
+
+	return { mask, background: hex(...bg) };
+}
+
+/** Exported for splitting: one 3×3 erosion of a mask. */
+export const erode = (mask: Uint8Array, width: number, height: number) =>
+	morph(mask, width, height, true);
+
+export function detectPieces(pixels: Pixels, options: DetectOptions = {}): Detection {
+	const { width, height, data } = pixels;
+	const total = width * height;
+	const minArea = Math.max(8, (options.minArea ?? 0.00008) * total);
+	const maxArea = (options.maxArea ?? 0.25) * total;
+
+	const { mask, background } = foregroundMask(pixels);
 
 	const labels = new Int32Array(total);
 	const stack = new Int32Array(total);
@@ -220,6 +236,6 @@ export function detectPieces(pixels: Pixels, options: DetectOptions = {}): Detec
 			area: p.area,
 			rgb: p.rgb
 		})),
-		background: hex(...bg)
+		background
 	};
 }

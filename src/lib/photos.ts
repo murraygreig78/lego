@@ -11,7 +11,12 @@ export type PhotoPiece = DetectedPiece & {
 	assignedKey?: string;
 	/** Marked by the user as not a piece (a shadow, a crumb, the mat's edge). */
 	ignored?: boolean;
+	/** The region this piece was split from, kept so the split can be undone. */
+	splitFrom?: PhotoPiece;
 };
+
+/** A part of a split region, as fractions of the whole photo. */
+export type PieceBox = { x: number; y: number; w: number; h: number; rgb: string };
 
 /** Changes to apply to counts, keyed by row. */
 export type CountDelta = Record<string, number>;
@@ -63,7 +68,71 @@ export function ignorePiece(pieces: PhotoPiece[], pieceId: string, ignored: bool
  * IndexedDB refuses to store (DataCloneError).
  */
 export function toStorablePieces(pieces: PhotoPiece[]): PhotoPiece[] {
-	return pieces.map((piece) => ({ ...piece }));
+	return pieces.map((piece) => {
+		const copy: PhotoPiece = { ...piece };
+		if (piece.splitFrom) copy.splitFrom = toStorablePieces([piece.splitFrom])[0];
+		return copy;
+	});
+}
+
+/**
+ * Divides a region evenly along its longer side: the fallback when the photo can't show where
+ * one piece ends. `aspect` is the photo's width over its height.
+ */
+export function evenSplit(piece: PhotoPiece, count: number, aspect: number): PieceBox[] {
+	const across = piece.w * aspect >= piece.h;
+	return Array.from({ length: count }, (_, i) =>
+		across
+			? {
+					x: piece.x + (piece.w * i) / count,
+					y: piece.y,
+					w: piece.w / count,
+					h: piece.h,
+					rgb: piece.rgb
+				}
+			: {
+					x: piece.x,
+					y: piece.y + (piece.h * i) / count,
+					w: piece.w,
+					h: piece.h / count,
+					rgb: piece.rgb
+				}
+	);
+}
+
+/** Replaces one region with the pieces it holds, unassigning the region if it was counted. */
+export function splitPiece(pieces: PhotoPiece[], pieceId: string, parts: PieceBox[]): PieceChange {
+	const delta: CountDelta = {};
+	const index = pieces.findIndex((p) => p.id === pieceId);
+	if (index < 0 || parts.length < 2) return { pieces, delta };
+	const parent = pieces[index];
+	addTo(delta, parent.assignedKey, -1);
+	const original: PhotoPiece = { ...parent };
+	delete original.assignedKey;
+	delete original.ignored;
+	const children: PhotoPiece[] = parts.map((box, i) => ({
+		id: `${parent.id}.${i + 1}`,
+		x: box.x,
+		y: box.y,
+		w: box.w,
+		h: box.h,
+		rgb: box.rgb,
+		area: parent.area / parts.length,
+		splitFrom: original
+	}));
+	return { pieces: [...pieces.slice(0, index), ...children, ...pieces.slice(index + 1)], delta };
+}
+
+/** Undoes a split: puts back the region a piece came from, unassigning all its parts. */
+export function joinPieces(pieces: PhotoPiece[], pieceId: string): PieceChange {
+	const delta: CountDelta = {};
+	const parent = pieces.find((p) => p.id === pieceId)?.splitFrom;
+	if (!parent) return { pieces, delta };
+	const isSibling = (p: PhotoPiece) => p.splitFrom?.id === parent.id;
+	const at = pieces.findIndex(isSibling);
+	for (const p of pieces) if (isSibling(p)) addTo(delta, p.assignedKey, -1);
+	const rest = pieces.filter((p) => !isSibling(p));
+	return { pieces: [...rest.slice(0, at), parent, ...rest.slice(at)], delta };
 }
 
 /** What deleting a photo takes off the counts. */
