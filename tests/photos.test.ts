@@ -10,6 +10,7 @@ import {
 	rankCandidates,
 	removalDelta,
 	searchRows,
+	toStorablePieces,
 	type PhotoPiece
 } from '../src/lib/photos';
 
@@ -72,6 +73,19 @@ describe('ignorePiece', () => {
 		expect(pieces[0]).toMatchObject({ ignored: true });
 		expect(pieces[0].assignedKey).toBeUndefined();
 		expect(delta).toEqual({ '3001:4': -1 });
+	});
+});
+
+describe('toStorablePieces', () => {
+	it('turns reactive proxies into plain objects the database can store', () => {
+		// Svelte state hands out proxies; IndexedDB rejects them as it does here.
+		const proxied = new Proxy([new Proxy(piece('p1'), {}), new Proxy(piece('p2'), {})], {});
+		const { pieces } = assignPiece(proxied, 'p1', '3001:4');
+		expect(() => structuredClone(pieces)).toThrow();
+		const storable = toStorablePieces(pieces);
+		expect(() => structuredClone(storable)).not.toThrow();
+		expect(storable[0].assignedKey).toBe('3001:4');
+		expect(storable[1]).toEqual(piece('p2'));
 	});
 });
 
