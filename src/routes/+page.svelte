@@ -4,10 +4,18 @@
 	import { onMount } from 'svelte';
 	import { buildChecklist, summarise } from '$lib/checklist';
 	import { resolveApiKey } from '$lib/api-key';
-	import { getInventory, recentChecks } from '$lib/db';
+	import { forgetSet, recentSets } from '$lib/db';
 	import { normaliseSetNumber } from '$lib/rebrickable';
+	import Icon from '$lib/components/Icon.svelte';
+	import PartImage from '$lib/components/PartImage.svelte';
 
-	type Recent = { setNum: string; name: string; percent: number; updatedAt: string };
+	type Recent = {
+		setNum: string;
+		name: string;
+		imgUrl: string | null;
+		percent: number;
+		started: boolean;
+	};
 
 	let input = $state('');
 	let error = $state('');
@@ -16,19 +24,13 @@
 
 	onMount(async () => {
 		hasKey = Boolean(await resolveApiKey());
-		const checks = await recentChecks();
-		recent = await Promise.all(
-			checks.map(async ({ check, set }) => {
-				const inv = await getInventory(check.setNum);
-				const summary = summarise(buildChecklist(inv?.lines ?? [], check.counts));
-				return {
-					setNum: check.setNum,
-					name: set?.name ?? check.setNum,
-					percent: summary.percent,
-					updatedAt: check.updatedAt
-				};
-			})
-		);
+		recent = (await recentSets()).map(({ set, lines, check }) => ({
+			setNum: set.setNum,
+			name: set.name,
+			imgUrl: set.imgUrl,
+			percent: summarise(buildChecklist(lines, check?.counts ?? {})).percent,
+			started: Object.values(check?.counts ?? {}).some((n) => n > 0)
+		}));
 	});
 
 	function start(event: SubmitEvent) {
@@ -39,6 +41,15 @@
 			return;
 		}
 		void goto(resolve('/set/[setNum]', { setNum }));
+	}
+
+	async function forget(r: Recent) {
+		if (
+			!confirm(`Remove ${r.name} (${r.setNum}) from your sets? Its counts and photos are deleted.`)
+		)
+			return;
+		await forgetSet(r.setNum);
+		recent = recent.filter((x) => x.setNum !== r.setNum);
 	}
 </script>
 
@@ -71,22 +82,36 @@
 {#if error}<p class="mt-2 text-sm text-accent">{error}</p>{/if}
 
 {#if recent.length}
-	<h2 class="mt-10 mb-3 label">In progress</h2>
+	<h2 class="mt-10 mb-3 label">Your sets</h2>
 	<ul class="divide-y divide-line card">
 		{#each recent as r (r.setNum)}
-			<li>
+			<li class="flex items-center">
 				<a
-					class="flex items-center justify-between gap-3 px-4 py-3"
+					class="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3"
 					href={resolve('/set/[setNum]', { setNum: r.setNum })}
 				>
-					<span>
-						<span class="font-semibold">{r.name}</span>
-						<span class="font-mono text-sm text-muted">{r.setNum}</span>
+					<PartImage src={r.imgUrl} class="h-10 w-14" />
+					<span class="min-w-0 flex-1">
+						<span class="block truncate font-semibold">{r.name}</span>
+						<span class="block font-mono text-sm text-muted">{r.setNum}</span>
 					</span>
-					<span class="font-mono text-sm {r.percent === 100 ? 'text-accent' : 'text-soft'}">
-						{r.percent}%
+					<span
+						class="font-mono text-sm {r.percent === 100
+							? 'text-accent'
+							: r.started
+								? 'text-soft'
+								: 'text-muted'}"
+					>
+						{r.started ? `${r.percent}%` : 'Not started'}
 					</span>
 				</a>
+				<button
+					class="px-3 py-3 text-muted"
+					aria-label="Remove {r.name} from your sets"
+					onclick={() => forget(r)}
+				>
+					<Icon name="trash" class="size-4" />
+				</button>
 			</li>
 		{/each}
 	</ul>

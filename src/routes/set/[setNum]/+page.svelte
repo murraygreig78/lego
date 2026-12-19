@@ -10,9 +10,10 @@
 		type InventoryLine,
 		type SetInfo
 	} from '$lib/checklist';
-	import { getCheck, resetCheck, saveCounts } from '$lib/db';
+	import { getCheck, listPhotos, markOpened, resetCheck, saveCounts } from '$lib/db';
 	import { loadSet } from '$lib/load-set';
 	import { normaliseSetNumber } from '$lib/rebrickable';
+	import Icon from '$lib/components/Icon.svelte';
 	import PartZoom from '$lib/components/PartZoom.svelte';
 
 	type Filter = 'todo' | 'all' | 'done';
@@ -25,6 +26,7 @@
 	let error = $state('');
 	let loading = $state(true);
 	let filter = $state<Filter>('todo');
+	let photoCount = $state(0);
 
 	const rows = $derived(buildChecklist(lines, counts));
 	const summary = $derived(summarise(rows));
@@ -49,6 +51,8 @@
 			set = inv.set;
 			lines = inv.lines;
 			counts = (await getCheck(setNum))?.counts ?? {};
+			photoCount = (await listPhotos(setNum)).length;
+			void markOpened(setNum);
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -67,7 +71,10 @@
 	}
 
 	async function reset() {
-		if (!setNum || !confirm('Clear all counts for this set?')) return;
+		const message = photoCount
+			? 'Clear all counts for this set? Photos are kept, but their pieces become unassigned.'
+			: 'Clear all counts for this set?';
+		if (!setNum || !confirm(message)) return;
 		await resetCheck(setNum);
 		counts = {};
 	}
@@ -89,6 +96,14 @@
 			<p class="mt-1 text-sm text-muted">{set.year} · {summary.needed} parts</p>
 		</div>
 	</div>
+
+	<a
+		class="mt-4 btn-secondary w-full gap-2"
+		href={resolve('/set/[setNum]/photos', { setNum: setNum ?? '' })}
+	>
+		<Icon name="camera" class="size-5" />
+		{photoCount ? `Photos (${photoCount})` : 'Photograph pieces'}
+	</a>
 
 	<div
 		class="sticky top-0 z-10 -mx-4 mt-4 border-b border-line bg-ink/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md"

@@ -2,16 +2,19 @@
 
 Check a used building-brick set against its official parts list, and print what is there and what is missing.
 
-Version 0.1: enter a set number, count parts by hand with + and −, and print a report. Counts are saved in the browser, so a check can be finished over several sittings. Photo recognition comes next.
+Enter a set number, then count parts by hand with + and −, or photograph the pieces and say what each one is. Print a report when done. Counts and photos are saved in the browser, so a check can be finished over several sittings. Automatic part recognition comes next.
 
 ## Daily use
 
 1. If the site was built with a Rebrickable key (see Deploy), there is nothing to set up. Otherwise open **Settings** and paste a key (free account at rebrickable.com, then Settings → API). A key saved in Settings stays in that browser and overrides the built-in one.
 2. On the home screen, enter the set number from the box or manual (`75192` or `75192-1`).
 3. Count parts by colour. Tap the count (for example `0/4`) to mark that part all found. **To find** shows what is still missing.
-4. Open **Report** to print or save a PDF, or download the missing parts as a CSV to import into Rebrickable.
+4. Or tap **Photograph pieces**. Spread a batch of pieces on a plain matte mat in a colour none of them share, with no pieces touching, and take a photo from straight above. The app outlines each piece it finds; tap one, then pick the part from the list (closest colours first, or search). Each piece you assign adds one to that part's count. Mark shadows and crumbs as **Not a piece**. Deleting a photo takes its pieces off the count.
+5. Open **Report** to print or save a PDF, or download the missing parts as a CSV to import into Rebrickable.
 
 Spare parts are listed but never decide whether a set is complete.
+
+Photos are resized on the phone and kept in the browser's storage (IndexedDB). Nothing is uploaded. Piece finding is simple image processing, not recognition: pieces that touch are found as one, and pieces close to the mat's colour may be missed. You confirm every piece.
 
 ## Develop
 
