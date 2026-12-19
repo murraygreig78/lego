@@ -123,12 +123,49 @@ export function rankCandidates(rows: ChecklistRow[], pieceRgb: string): Checklis
 	);
 }
 
-/** Rows whose name, part number or colour contains every word of the query. */
-export function searchRows(rows: ChecklistRow[], query: string): ChecklistRow[] {
-	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-	if (words.length === 0) return rows;
-	return rows.filter((row) => {
-		const text = `${row.partName} ${row.partNum} ${row.colorName}`.toLowerCase();
-		return words.every((w) => text.includes(w));
-	});
+/** Lower case, with the UK spelling "grey" read as Rebrickable's "gray". */
+function normaliseColourText(text: string): string {
+	return text.toLowerCase().replace(/grey/g, 'gray');
+}
+
+/**
+ * True when every word typed appears in the colour's name, so a partial word works as you type:
+ * "gr", "grey" and "gray" all find Dark Bluish Gray, and "dark gr" narrows it down.
+ */
+export function colourMatches(colourName: string, query: string): boolean {
+	const name = normaliseColourText(colourName);
+	return normaliseColourText(query)
+		.split(/\s+/)
+		.filter(Boolean)
+		.every((word) => name.includes(word));
+}
+
+export type ColourOption = { name: string; rgb: string; toFind: number };
+
+/** The set's colours, closest to the piece's photographed colour first, with parts still to find. */
+export function colourOptions(rows: ChecklistRow[], pieceRgb: string): ColourOption[] {
+	const byName = new Map<string, ColourOption>();
+	for (const row of rows) {
+		const option = byName.get(row.colorName) ?? {
+			name: row.colorName,
+			rgb: row.colorRgb,
+			toFind: 0
+		};
+		option.toFind += row.missing;
+		byName.set(row.colorName, option);
+	}
+	const distance = (o: ColourOption) => colourDistance(pieceRgb, o.rgb);
+	return [...byName.values()].sort((a, b) => distance(a) - distance(b));
+}
+
+/** Rows in a colour matching the query, ranked as `rankCandidates` does. */
+export function rowsInColour(
+	rows: ChecklistRow[],
+	query: string,
+	pieceRgb: string
+): ChecklistRow[] {
+	return rankCandidates(
+		rows.filter((row) => colourMatches(row.colorName, query)),
+		pieceRgb
+	);
 }

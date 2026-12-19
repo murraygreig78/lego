@@ -9,7 +9,9 @@ import {
 	photoSummary,
 	rankCandidates,
 	removalDelta,
-	searchRows,
+	colourMatches,
+	colourOptions,
+	rowsInColour,
 	toStorablePieces,
 	type PhotoPiece
 } from '../src/lib/photos';
@@ -149,10 +151,46 @@ describe('rankCandidates', () => {
 		expect(ranked).toEqual(['3004:4', '3001:4', '3003:4', '3001:1']);
 	});
 
-	it('searches name, number and colour', () => {
-		expect(searchRows(rows, 'blue 2 x 4').map((r) => r.key)).toEqual(['3001:1']);
-		expect(searchRows(rows, '3003')).toHaveLength(1);
-		expect(searchRows(rows, '  ')).toHaveLength(4);
+	it('lists only parts in the typed colour', () => {
+		expect(rowsInColour(rows, 'blue', 'b82010').map((r) => r.key)).toEqual(['3001:1']);
+		expect(rowsInColour(rows, 're', 'b82010')).toHaveLength(3);
+	});
+});
+
+describe('colourMatches', () => {
+	it('finds a colour from any word, including part of a word as you type', () => {
+		expect(colourMatches('Dark Bluish Gray', 'gray')).toBe(true);
+		expect(colourMatches('Dark Bluish Gray', 'gr')).toBe(true);
+		expect(colourMatches('Dark Bluish Gray', 'BLUISH')).toBe(true);
+	});
+
+	it('reads the UK spelling grey as gray', () => {
+		expect(colourMatches('Dark Bluish Gray', 'grey')).toBe(true);
+		expect(colourMatches('Light Bluish Gray', 'light grey')).toBe(true);
+	});
+
+	it('needs every word typed', () => {
+		expect(colourMatches('Light Bluish Gray', 'dark grey')).toBe(false);
+		expect(colourMatches('Dark Bluish Gray', 'dark gr')).toBe(true);
+	});
+
+	it('matches everything when nothing is typed', () => {
+		expect(colourMatches('Red', '  ')).toBe(true);
+	});
+});
+
+describe('colourOptions', () => {
+	const rows = buildChecklist([
+		line({ partNum: '3001', colorId: 1, colorName: 'Blue', colorRgb: '0055BF', quantity: 2 }),
+		line({ partNum: '3003', colorId: 4, quantity: 1 }),
+		line({ partNum: '3004', colorId: 4, quantity: 3 })
+	]);
+
+	it('lists each colour once, closest to the photo first, with parts to find', () => {
+		expect(colourOptions(rows, 'b82010')).toEqual([
+			{ name: 'Red', rgb: 'C91A09', toFind: 4 },
+			{ name: 'Blue', rgb: '0055BF', toFind: 2 }
+		]);
 	});
 });
 

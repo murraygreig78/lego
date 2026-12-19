@@ -17,7 +17,9 @@
 		nextToAssign,
 		photoSummary,
 		rankCandidates,
-		searchRows,
+		colourMatches,
+		colourOptions,
+		rowsInColour,
 		type PieceChange
 	} from '$lib/photos';
 	import { normaliseSetNumber } from '$lib/rebrickable';
@@ -46,9 +48,17 @@
 	const selected = $derived(pieces.find((p) => p.id === selectedId) ?? null);
 	const candidates = $derived.by((): ChecklistRow[] => {
 		if (!selected) return [];
-		if (query.trim()) return searchRows(rows, query).slice(0, 40);
+		if (query.trim()) return rowsInColour(rows, query, selected.rgb);
 		return rankCandidates(rows, selected.rgb).slice(0, 12);
 	});
+	const colours = $derived(
+		selected ? colourOptions(rows, selected.rgb).filter((c) => colourMatches(c.name, query)) : []
+	);
+
+	/** Tapping a colour shows all its parts; tapping it again clears the filter. */
+	function pickColour(name: string) {
+		query = query === name ? '' : name;
+	}
 
 	onMount(async () => {
 		try {
@@ -267,12 +277,34 @@
 				</p>
 			{/if}
 			<div class="p-3 pb-0">
+				<label class="label" for="colour-filter">Colour</label>
 				<input
-					class="w-full field py-2 text-sm"
+					id="colour-filter"
+					class="mt-1 w-full field py-2 text-sm"
 					type="search"
-					placeholder="Search part name, number or colour"
+					autocomplete="off"
+					placeholder="Type a colour, e.g. grey"
 					bind:value={query}
 				/>
+				<div class="-mx-3 mt-2 flex gap-1.5 overflow-x-auto px-3 pb-1">
+					{#each colours as c (c.name)}
+						<button
+							type="button"
+							class="flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-semibold {query ===
+							c.name
+								? 'border-body bg-body text-panel'
+								: 'border-line-strong bg-panel text-soft'}"
+							aria-pressed={query === c.name}
+							onclick={() => pickColour(c.name)}
+						>
+							<span
+								class="inline-block size-3 rounded-sm border border-line-strong"
+								style="background:#{c.rgb}"
+							></span>
+							{c.name}
+						</button>
+					{/each}
+				</div>
 				{#if !query.trim()}
 					<p class="mt-2 label">Closest colours first</p>
 				{/if}
@@ -305,7 +337,7 @@
 						</button>
 					</li>
 				{:else}
-					<li class="px-3 py-4 text-sm text-muted">No part in this set matches.</li>
+					<li class="px-3 py-4 text-sm text-muted">No colour in this set matches.</li>
 				{/each}
 			</ul>
 		</div>
