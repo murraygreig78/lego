@@ -1,5 +1,6 @@
 <script lang="ts">
-	export type IconName = 'sets' | 'settings' | 'back' | 'print' | 'download' | 'camera' | 'trash';
+	export type IconName =
+		'sets' | 'settings' | 'back' | 'print' | 'download' | 'close' | 'camera' | 'trash';
 
 	let { name, class: className = 'h-5 w-5' }: { name: IconName; class?: string } = $props();
 </script>
@@ -30,6 +31,9 @@
 		<path d="M6 9V3h12v6" />
 		<rect x="3" y="9" width="18" height="8" rx="1" />
 		<path d="M6 14h12v7H6z" />
+	{:else if name === 'close'}
+		<path d="M6 6l12 12" />
+		<path d="M18 6L6 18" />
 	{:else if name === 'camera'}
 		<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
 		<circle cx="12" cy="13.5" r="3.5" />
