@@ -12,6 +12,7 @@ A mobile-first PWA that checks a used building-brick set against its Rebrickable
 - `src/lib/rebrickable.ts`: API client, validated with Zod. Tests use fixtures in `tests/fixtures`, never live calls
 - `src/lib/db.ts`: Dexie storage (inventories, checks, settings, photos). Changes to a photo's pieces and to counts are saved together in one transaction
 - `src/lib/detect.ts`: finds pieces on a plain mat (mat colour from the edges, mask, clean-up, connected regions). Pure; tests build synthetic images, never real photos
+- `src/lib/split.ts`: splits a region the user says holds several pieces, by shape (erode until it separates, then grow back) or by colour (k-means); null when neither works, and the screen divides the outline evenly. Pure; tested on synthetic images
 - `src/lib/photos.ts`: assigning photographed pieces to checklist rows. Counts stay the single source of truth: assigning adds one, undoing takes one off
 - `src/lib/image.ts`: browser-only photo resizing (stored at 2000px, analysed at 640px)
 - Photos never leave the device. Sending them anywhere (a recognition API, a server) needs a privacy note in the app first

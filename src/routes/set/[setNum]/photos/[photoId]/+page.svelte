@@ -13,15 +13,20 @@
 	import { loadSet } from '$lib/load-set';
 	import {
 		assignPiece,
+		evenSplit,
 		ignorePiece,
+		joinPieces,
 		nextToAssign,
 		photoSummary,
 		rankCandidates,
 		colourMatches,
 		colourOptions,
 		rowsInColour,
+		splitPiece,
 		type PieceChange
 	} from '$lib/photos';
+	import { cropAround } from '$lib/image';
+	import { splitRegion } from '$lib/split';
 	import { normaliseSetNumber } from '$lib/rebrickable';
 	import Icon from '$lib/components/Icon.svelte';
 	import PartImage from '$lib/components/PartImage.svelte';
@@ -40,6 +45,10 @@
 	let selectedId = $state<string | null>(null);
 	let query = $state('');
 	let saving = $state(false);
+	/** How many pieces the selected region holds, while the user is choosing; null otherwise. */
+	let splitCount = $state<number | null>(null);
+	let splitNote = $state('');
+	let splitting = $state(false);
 
 	const rows = $derived(buildChecklist(lines, counts));
 	const rowByKey = $derived(new Map(rows.map((r) => [r.key, r])));
@@ -82,6 +91,8 @@
 		selectedId = id;
 		query = '';
 		error = '';
+		splitCount = null;
+		splitNote = '';
 		if (!id) return;
 		await tick();
 		document
@@ -110,6 +121,52 @@
 	const toggleIgnored = () =>
 		selected &&
 		apply(ignorePiece($state.snapshot(pieces), selected.id, !selected.ignored), !selected.ignored);
+
+	/** Splits the selected region into `count` pieces: by shape or colour, else evenly. */
+	async function split(count: number) {
+		if (!photo || !selected || saving || splitting) return;
+		splitting = true;
+		const id = selected.id;
+		let parts;
+		let how: 'found' | 'even' = 'even';
+		try {
+			const crop = await cropAround(photo.blob, selected, photo.width, photo.height);
+			const found = splitRegion(crop.pixels, count);
+			if (found) {
+				how = 'found';
+				parts = found.map((b) => ({
+					x: crop.frame.x + b.x * crop.frame.w,
+					y: crop.frame.y + b.y * crop.frame.h,
+					w: b.w * crop.frame.w,
+					h: b.h * crop.frame.h,
+					rgb: b.rgb
+				}));
+			}
+		} catch {
+			// Reading the photo failed; fall back to dividing the outline.
+		}
+		if (!selected || selected.id !== id) {
+			splitting = false;
+			return;
+		}
+		parts ??= evenSplit($state.snapshot(selected), count, photo.width / photo.height);
+		await apply(splitPiece($state.snapshot(pieces), id, parts), false);
+		splitting = false;
+		if (error) return;
+		await select(`${id}.1`);
+		splitNote =
+			how === 'found'
+				? `Split into ${count} pieces.`
+				: `Couldn't see where the pieces meet, so the outline was divided into ${count}. Mark any extra as not a piece, or join them back.`;
+	}
+
+	const joinBack = () => {
+		if (!selected?.splitFrom) return;
+		const parentId = selected.splitFrom.id;
+		return apply(joinPieces($state.snapshot(pieces), selected.id), false).then(() =>
+			select(parentId)
+		);
+	};
 
 	async function remove() {
 		if (!photo) return;
@@ -257,6 +314,17 @@
 						>
 							{selected.ignored ? 'It is a piece' : 'Not a piece'}
 						</button>
+						{#if !selected.ignored}
+							<button
+								class="rounded-md border px-2 py-1 font-semibold {splitCount
+									? 'border-body bg-body text-panel'
+									: 'border-line-strong'}"
+								aria-expanded={splitCount !== null}
+								onclick={() => (splitCount = splitCount ? null : 2)}
+							>
+								More than one piece
+							</button>
+						{/if}
 						{#if current}
 							<button
 								class="rounded-md border border-line-strong px-2 py-1 font-semibold"
@@ -265,9 +333,49 @@
 								Unassign
 							</button>
 						{/if}
+						{#if selected.splitFrom}
+							<button
+								class="rounded-md border border-line-strong px-2 py-1 font-semibold"
+								onclick={joinBack}
+							>
+								Join back
+							</button>
+						{/if}
 					</div>
 				</div>
 			</div>
+			{#if splitCount}
+				<div class="flex items-center gap-2 border-b border-line p-3 text-sm">
+					<span class="font-semibold">How many pieces?</span>
+					<button
+						class="size-9 rounded-md border border-line-strong bg-panel text-lg"
+						aria-label="One fewer"
+						disabled={splitCount <= 2}
+						onclick={() => (splitCount = Math.max(2, (splitCount ?? 2) - 1))}
+					>
+						−
+					</button>
+					<span class="w-6 text-center font-mono text-lg">{splitCount}</span>
+					<button
+						class="size-9 rounded-md border border-line-strong bg-panel text-lg"
+						aria-label="One more"
+						disabled={splitCount >= 9}
+						onclick={() => (splitCount = Math.min(9, (splitCount ?? 2) + 1))}
+					>
+						+
+					</button>
+					<button
+						class="ml-auto rounded-md bg-accent px-3 py-2 font-semibold text-accent-ink disabled:opacity-40"
+						disabled={saving || splitting}
+						onclick={() => split(splitCount ?? 2)}
+					>
+						Split
+					</button>
+				</div>
+			{/if}
+			{#if splitNote}
+				<p class="mx-3 mt-3 rounded-md bg-ink p-2 text-sm text-soft" role="status">{splitNote}</p>
+			{/if}
 			{#if error}
 				<p
 					class="mx-3 mt-3 rounded-md border border-accent/40 bg-accent-wash p-2 text-sm"

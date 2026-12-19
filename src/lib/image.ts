@@ -57,3 +57,46 @@ export async function preparePhoto(file: Blob): Promise<PreparedPhoto> {
 	if ('close' in source) source.close();
 	return { blob, width: stored.canvas.width, height: stored.canvas.height, pixels };
 }
+
+/** Long side of the crop that splitting reads. */
+const SPLIT_SIZE = 360;
+
+export type Frame = { x: number; y: number; w: number; h: number };
+
+/**
+ * Crops the stored photo around a piece, with mat showing on every side so the mat's colour can
+ * be read again. Returns the pixels and where the crop sits, as fractions of the photo.
+ */
+export async function cropAround(
+	blob: Blob,
+	box: Frame,
+	photoWidth: number,
+	photoHeight: number
+): Promise<{ pixels: ImageData; frame: Frame }> {
+	const margin = Math.max(box.w * photoWidth, box.h * photoHeight) * 0.3 + 8;
+	const left = Math.max(0, box.x * photoWidth - margin);
+	const top = Math.max(0, box.y * photoHeight - margin);
+	const right = Math.min(photoWidth, (box.x + box.w) * photoWidth + margin);
+	const bottom = Math.min(photoHeight, (box.y + box.h) * photoHeight + margin);
+	const cw = right - left;
+	const ch = bottom - top;
+	const scale = Math.min(1, SPLIT_SIZE / Math.max(cw, ch));
+
+	const source = await decode(blob);
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.max(1, Math.round(cw * scale));
+	canvas.height = Math.max(1, Math.round(ch * scale));
+	const ctx = canvas.getContext('2d', { willReadFrequently: true });
+	if (!ctx) throw new Error('This browser cannot read photos.');
+	ctx.drawImage(source, left, top, cw, ch, 0, 0, canvas.width, canvas.height);
+	if ('close' in source) source.close();
+	return {
+		pixels: ctx.getImageData(0, 0, canvas.width, canvas.height),
+		frame: {
+			x: left / photoWidth,
+			y: top / photoHeight,
+			w: cw / photoWidth,
+			h: ch / photoHeight
+		}
+	};
+}

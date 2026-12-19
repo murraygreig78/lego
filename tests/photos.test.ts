@@ -4,6 +4,9 @@ import { colourDistance, hexToRgb } from '../src/lib/colour';
 import {
 	applyDelta,
 	assignPiece,
+	evenSplit,
+	joinPieces,
+	splitPiece,
 	ignorePiece,
 	nextToAssign,
 	photoSummary,
@@ -88,6 +91,67 @@ describe('toStorablePieces', () => {
 		expect(() => structuredClone(storable)).not.toThrow();
 		expect(storable[0].assignedKey).toBe('3001:4');
 		expect(storable[1]).toEqual(piece('p2'));
+	});
+});
+
+describe('splitPiece and joinPieces', () => {
+	const box = (x: number, rgb = '000000') => ({ x, y: 0.5, w: 0.05, h: 0.1, rgb });
+	const start = [piece('p1'), piece('p2', { assignedKey: '3001:4' }), piece('p3')];
+
+	it('replaces the region with its pieces, in place, and takes its count off', () => {
+		const { pieces, delta } = splitPiece(start, 'p2', [box(0.1), box(0.2), box(0.3)]);
+		expect(pieces.map((p) => p.id)).toEqual(['p1', 'p2.1', 'p2.2', 'p2.3', 'p3']);
+		expect(pieces[1].assignedKey).toBeUndefined();
+		expect(pieces[1].splitFrom).toEqual(piece('p2'));
+		expect(delta).toEqual({ '3001:4': -1 });
+	});
+
+	it('does nothing with fewer than two parts', () => {
+		expect(splitPiece(start, 'p2', [box(0.1)]).pieces).toBe(start);
+	});
+
+	it('joins the pieces back into the original region, taking their counts off', () => {
+		const split = splitPiece(start, 'p2', [box(0.1), box(0.2)]).pieces;
+		const assigned = assignPiece(split, 'p2.2', '3003:4').pieces;
+		const { pieces, delta } = joinPieces(assigned, 'p2.2');
+		expect(pieces).toEqual([piece('p1'), piece('p2'), piece('p3')]);
+		expect(delta).toEqual({ '3003:4': -1 });
+	});
+
+	it('undoes one level of a piece split twice', () => {
+		const once = splitPiece(start, 'p1', [box(0.1), box(0.2)]).pieces;
+		const twice = splitPiece(once, 'p1.2', [box(0.2), box(0.25)]).pieces;
+		expect(twice.map((p) => p.id)).toEqual(['p1.1', 'p1.2.1', 'p1.2.2', 'p2', 'p3']);
+		expect(joinPieces(twice, 'p1.2.1').pieces.map((p) => p.id)).toEqual([
+			'p1.1',
+			'p1.2',
+			'p2',
+			'p3'
+		]);
+	});
+
+	it('stores split pieces, including the region they came from, as plain objects', () => {
+		const split = splitPiece(start, 'p2', [box(0.1), box(0.2)]).pieces;
+		// Only the nested region is a proxy, which a shallow copy would miss.
+		const proxied = split.map((p) =>
+			p.splitFrom ? { ...p, splitFrom: new Proxy(p.splitFrom, {}) } : p
+		);
+		expect(() => structuredClone(proxied)).toThrow();
+		expect(() => structuredClone(toStorablePieces(proxied))).not.toThrow();
+	});
+});
+
+describe('evenSplit', () => {
+	it('divides across a wide region', () => {
+		const parts = evenSplit(piece('p1', { x: 0.2, y: 0.4, w: 0.3, h: 0.1 }), 3, 1);
+		expect(parts.map((p) => +p.x.toFixed(2))).toEqual([0.2, 0.3, 0.4]);
+		expect(parts.every((p) => p.y === 0.4 && +p.w.toFixed(2) === 0.1)).toBe(true);
+	});
+
+	it('divides down a tall region, allowing for the photo shape', () => {
+		// 0.1 × 0.15 of a 4:3 photo is 0.133 wide by 0.15 tall: taller than wide.
+		const parts = evenSplit(piece('p1', { x: 0, y: 0, w: 0.1, h: 0.15 }), 2, 4 / 3);
+		expect(parts.map((p) => +p.y.toFixed(3))).toEqual([0, 0.075]);
 	});
 });
 
