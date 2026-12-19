@@ -58,6 +58,14 @@ export function ignorePiece(pieces: PhotoPiece[], pieceId: string, ignored: bool
 	return { pieces: next, delta };
 }
 
+/**
+ * Plain copies of pieces, safe to store. Pieces read from Svelte state are proxies, which
+ * IndexedDB refuses to store (DataCloneError).
+ */
+export function toStorablePieces(pieces: PhotoPiece[]): PhotoPiece[] {
+	return pieces.map((piece) => ({ ...piece }));
+}
+
 /** What deleting a photo takes off the counts. */
 export function removalDelta(pieces: PhotoPiece[]): CountDelta {
 	const delta: CountDelta = {};

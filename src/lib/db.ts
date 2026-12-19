@@ -1,6 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { Counts, InventoryLine, SetInfo } from './checklist';
-import { applyDelta, removalDelta, type CountDelta, type PhotoPiece } from './photos';
+import {
+	applyDelta,
+	removalDelta,
+	toStorablePieces,
+	type CountDelta,
+	type PhotoPiece
+} from './photos';
 
 /** A set's inventory as fetched from Rebrickable, cached so a check works offline. */
 export type StoredInventory = {
@@ -123,7 +129,7 @@ export async function savePhotoPieces(
 	delta: CountDelta
 ): Promise<Counts> {
 	return db.transaction('rw', db.checks, db.photos, async () => {
-		await db.photos.update(photo.id, { pieces });
+		await db.photos.update(photo.id, { pieces: toStorablePieces(pieces) });
 		return applyToCounts(photo.setNum, delta);
 	});
 }

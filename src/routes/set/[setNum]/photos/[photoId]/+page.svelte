@@ -71,6 +71,7 @@
 	async function select(id: string | null) {
 		selectedId = id;
 		query = '';
+		error = '';
 		if (!id) return;
 		await tick();
 		document
@@ -81,6 +82,7 @@
 	async function apply(change: PieceChange, advance: boolean) {
 		if (!photo || saving) return;
 		saving = true;
+		error = '';
 		try {
 			counts = await savePhotoPieces($state.snapshot(photo), change.pieces, change.delta);
 			photo = { ...photo, pieces: change.pieces };
@@ -93,10 +95,11 @@
 	}
 
 	const assign = (key: string | null) =>
-		selected && apply(assignPiece(pieces, selected.id, key), key !== null);
+		selected && apply(assignPiece($state.snapshot(pieces), selected.id, key), key !== null);
 
 	const toggleIgnored = () =>
-		selected && apply(ignorePiece(pieces, selected.id, !selected.ignored), !selected.ignored);
+		selected &&
+		apply(ignorePiece($state.snapshot(pieces), selected.id, !selected.ignored), !selected.ignored);
 
 	async function remove() {
 		if (!photo) return;
@@ -255,6 +258,14 @@
 					</div>
 				</div>
 			</div>
+			{#if error}
+				<p
+					class="mx-3 mt-3 rounded-md border border-accent/40 bg-accent-wash p-2 text-sm"
+					role="alert"
+				>
+					Couldn't save: {error}
+				</p>
+			{/if}
 			<div class="p-3 pb-0">
 				<input
 					class="w-full field py-2 text-sm"
@@ -300,7 +311,7 @@
 		</div>
 	{/if}
 
-	{#if error}
+	{#if error && !selected}
 		<p class="mt-4 rounded-md border border-accent/40 bg-accent-wash p-3 text-sm">{error}</p>
 	{/if}
 {/if}
