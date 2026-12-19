@@ -13,7 +13,7 @@
 	import { getCheck, resetCheck, saveCounts } from '$lib/db';
 	import { loadSet } from '$lib/load-set';
 	import { normaliseSetNumber } from '$lib/rebrickable';
-	import PartImage from '$lib/components/PartImage.svelte';
+	import PartZoom from '$lib/components/PartZoom.svelte';
 
 	type Filter = 'todo' | 'all' | 'done';
 
@@ -143,7 +143,7 @@
 		<ul class="divide-y divide-line card">
 			{#each group.rows as row (row.key)}
 				<li class="flex items-center gap-3 px-3 py-2">
-					<PartImage src={row.imgUrl} class="size-12" />
+					<PartZoom part={row} class="size-12" />
 					<div class="min-w-0 flex-1">
 						<p class="truncate text-sm font-semibold">{row.partName}</p>
 						<p class="font-mono text-xs text-muted">
