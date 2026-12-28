@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { BUILT_IN_API_KEY } from '$lib/api-key';
 	import { getSavedApiKey, setSavedApiKey } from '$lib/db';
@@ -47,3 +48,11 @@
 	<button class="mt-3 btn-primary w-full" type="submit">Save</button>
 	{#if saved}<p class="mt-2 text-sm font-semibold text-accent">Saved</p>{/if}
 </form>
+
+<a class="mt-10 flex items-center justify-between card px-4 py-3" href={resolve('/lab')}>
+	<span>
+		<span class="block font-semibold">Experiments</span>
+		<span class="block text-sm text-muted">Tests for better piece finding and shortlists</span>
+	</span>
+	<span class="text-muted" aria-hidden="true">›</span>
+</a>

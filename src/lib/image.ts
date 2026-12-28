@@ -7,7 +7,9 @@ const ANALYSE_SIZE = 640;
 
 export type PreparedPhoto = { blob: Blob; width: number; height: number; pixels: ImageData };
 
-async function decode(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
+export type Decoded = ImageBitmap | HTMLImageElement;
+
+export async function decode(file: Blob): Promise<Decoded> {
 	try {
 		return await createImageBitmap(file, { imageOrientation: 'from-image' });
 	} catch {
@@ -73,6 +75,25 @@ export async function cropAround(
 	photoWidth: number,
 	photoHeight: number
 ): Promise<{ pixels: ImageData; frame: Frame }> {
+	const source = await decode(blob);
+	try {
+		return cropFrom(source, box, photoWidth, photoHeight);
+	} finally {
+		if ('close' in source) source.close();
+	}
+}
+
+/**
+ * Like `cropAround`, from a photo already decoded, so many pieces can be cropped from one decode.
+ * `photoWidth` and `photoHeight` are the stored photo's size, which `source` must match.
+ */
+export function cropFrom(
+	source: Decoded,
+	box: Frame,
+	photoWidth: number,
+	photoHeight: number,
+	longSide = SPLIT_SIZE
+): { pixels: ImageData; frame: Frame; scale: number } {
 	const margin = Math.max(box.w * photoWidth, box.h * photoHeight) * 0.3 + 8;
 	const left = Math.max(0, box.x * photoWidth - margin);
 	const top = Math.max(0, box.y * photoHeight - margin);
@@ -80,16 +101,14 @@ export async function cropAround(
 	const bottom = Math.min(photoHeight, (box.y + box.h) * photoHeight + margin);
 	const cw = right - left;
 	const ch = bottom - top;
-	const scale = Math.min(1, SPLIT_SIZE / Math.max(cw, ch));
+	const scale = Math.min(1, longSide / Math.max(cw, ch));
 
-	const source = await decode(blob);
 	const canvas = document.createElement('canvas');
 	canvas.width = Math.max(1, Math.round(cw * scale));
 	canvas.height = Math.max(1, Math.round(ch * scale));
 	const ctx = canvas.getContext('2d', { willReadFrequently: true });
 	if (!ctx) throw new Error('This browser cannot read photos.');
 	ctx.drawImage(source, left, top, cw, ch, 0, 0, canvas.width, canvas.height);
-	if ('close' in source) source.close();
 	return {
 		pixels: ctx.getImageData(0, 0, canvas.width, canvas.height),
 		frame: {
@@ -97,6 +116,8 @@ export async function cropAround(
 			y: top / photoHeight,
 			w: cw / photoWidth,
 			h: ch / photoHeight
-		}
+		},
+		/** Crop pixels per stored-photo pixel. */
+		scale: canvas.width / cw
 	};
 }

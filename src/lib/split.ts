@@ -20,7 +20,7 @@ const hex = (r: number, g: number, b: number) =>
 	[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 
 /** Labels 8-connected regions of a mask. Labels start at 1; `areas[label]` is each size. */
-function label(mask: Uint8Array, width: number, height: number) {
+export function label(mask: Uint8Array, width: number, height: number) {
 	const labels = new Int32Array(mask.length);
 	const stack = new Int32Array(mask.length);
 	const areas = [0];

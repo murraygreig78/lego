@@ -16,6 +16,15 @@ Spare parts are listed but never decide whether a set is complete.
 
 Photos are resized on the phone and kept in the browser's storage (IndexedDB). Nothing is uploaded. Piece finding is simple image processing, not recognition: pieces that touch are found as one until you split them, and pieces close to the mat's colour may be missed. You confirm every piece.
 
+## Experiments
+
+**Settings → Experiments** holds tests for the next version. They never change your sets or counts.
+
+- **Finding pieces** runs a small AI model (SlimSAM) on a photo and shows what it outlines, with timings. The first run downloads up to about 40 MB: the AI runtime (from this site) and the model (from Hugging Face, 14 MB, or 21 MB on the graphics chip). The photo stays on the phone.
+- **Shortlist accuracy** uses the pieces you've assigned as the right answers and checks where the right part lands when the set's parts are ranked by colour, colour corrected for the light, and colour plus size.
+
+Each test has a **Copy results** button for sharing the outcome.
+
 ## Develop
 
 ```sh
