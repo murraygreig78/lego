@@ -15,7 +15,7 @@
 	import { loadSet } from '$lib/load-set';
 	import { normaliseSetNumber } from '$lib/rebrickable';
 	import Icon from '$lib/components/Icon.svelte';
-	import PartImage from '$lib/components/PartImage.svelte';
+	import PartZoom from '$lib/components/PartZoom.svelte';
 
 	const setNum = normaliseSetNumber(page.params.setNum ?? '');
 
@@ -183,7 +183,7 @@
 					{#if kind === 'missing'}<td class="py-1">
 							<span class="inline-block size-3.5 rounded-sm border border-soft"></span>
 						</td>{/if}
-					<td class="py-1"><PartImage src={row.imgUrl} class="size-9" /></td>
+					<td class="py-1"><PartZoom part={row} class="size-9" /></td>
 					<td class="py-1">
 						<div>{row.partName}</div>
 						<div class="font-mono text-xs text-muted">
