@@ -18,6 +18,9 @@ export type InventoryLine = {
 	quantity: number;
 	isSpare: boolean;
 	elementId: string | null;
+	/** BrickLink's numbers for the part and colour. Missing on lists saved before scanning. */
+	bricklinkIds?: string[];
+	bricklinkColorIds?: string[];
 };
 
 /** One part in one colour, with what the set needs and what has been found. */
@@ -31,6 +34,8 @@ export type ChecklistRow = {
 	colorRgb: string;
 	isTrans: boolean;
 	elementIds: string[];
+	bricklinkIds?: string[];
+	bricklinkColorIds?: string[];
 	needed: number;
 	spares: number;
 	found: number;
@@ -75,6 +80,8 @@ export function buildChecklist(lines: InventoryLine[], counts: Counts = {}): Che
 				colorRgb: line.colorRgb,
 				isTrans: line.isTrans,
 				elementIds: [],
+				bricklinkIds: line.bricklinkIds,
+				bricklinkColorIds: line.bricklinkColorIds,
 				needed: 0,
 				spares: 0,
 				found: 0,

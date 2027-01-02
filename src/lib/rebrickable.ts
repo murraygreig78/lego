@@ -24,17 +24,29 @@ const setSchema = z.object({
 	set_url: z.string().nullable().optional()
 });
 
+/** Other sites' numbers, e.g. BrickLink's. Only an aid to matching, so odd data is ignored. */
+const externalIds = z.record(z.string(), z.unknown()).optional().catch(undefined);
+
+/** Parts list ids directly; colours wrap them in `ext_ids`. */
+function bricklinkIds(ids: z.infer<typeof externalIds>): string[] {
+	const entry = ids?.BrickLink;
+	const list = entry && typeof entry === 'object' && 'ext_ids' in entry ? entry.ext_ids : entry;
+	return Array.isArray(list) ? list.filter((id) => id !== null).map(String) : [];
+}
+
 const partLineSchema = z.object({
 	part: z.object({
 		part_num: z.string(),
 		name: z.string(),
-		part_img_url: z.string().nullable()
+		part_img_url: z.string().nullable(),
+		external_ids: externalIds
 	}),
 	color: z.object({
 		id: z.number(),
 		name: z.string(),
 		rgb: z.string(),
-		is_trans: z.boolean()
+		is_trans: z.boolean(),
+		external_ids: externalIds
 	}),
 	quantity: z.number(),
 	is_spare: z.boolean(),
@@ -102,7 +114,9 @@ export function toInventoryLines(results: unknown[]): InventoryLine[] {
 			isTrans: r.color.is_trans,
 			quantity: r.quantity,
 			isSpare: r.is_spare,
-			elementId: r.element_id ?? null
+			elementId: r.element_id ?? null,
+			bricklinkIds: bricklinkIds(r.part.external_ids),
+			bricklinkColorIds: bricklinkIds(r.color.external_ids)
 		};
 	});
 }

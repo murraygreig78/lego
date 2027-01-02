@@ -18,7 +18,8 @@ A mobile-first PWA that checks a used building-brick set against its Rebrickable
 - Experiments (`src/routes/lab/`, reached from Settings): test pages for the next version, which never change sets or counts
   - `src/lib/measure.ts`: part footprints from names (studs, 8 mm each), tightest rotated rectangle, photo scale and colour balance fitted to the set, combined colour and size shortlist. `src/lib/shortlist-test.ts` scores rankings against the user's own assignments
   - `src/lib/segment.ts` and `src/lib/masks.ts`: SlimSAM segmentation via `@huggingface/transformers`, loaded only on the experiment page (dynamic import). The model downloads from Hugging Face; the library is passed in so Node checks run the same code. Mask cleanup is pure and tested
-- Photos never leave the device. Sending them anywhere (a recognition API, a server) needs a privacy note in the app first
+- Scan one by one (`src/routes/set/[setNum]/scan/`): live camera, tap a piece, confirm the part. `src/lib/camera.ts` cuts out the aimed square; `src/lib/brickognize.ts` sends it to Brickognize and matches the guesses to the set by BrickLink number. Brickognize's terms allow personal, non-commercial use only and let it keep uploaded pictures: get its permission before charging for anything that uses it, and keep the notice on the scan screen
+- Whole photos (`Photograph many at once`) never leave the device. Sending them anywhere (a recognition API, a server) needs a privacy note in the app first
 
 ## Design
 
