@@ -9,7 +9,7 @@
 		type Box,
 		type Recognition
 	} from '$lib/brickognize';
-	import { aimInVideo, cutSquare, squareAround, toJpeg } from '$lib/camera';
+	import { aimInVideo, cutSquare, squareAround, toJpeg, type Square } from '$lib/camera';
 	import {
 		buildChecklist,
 		summarise,
@@ -21,13 +21,22 @@
 	import { decode } from '$lib/image';
 	import { loadSet } from '$lib/load-set';
 	import { colourMatches } from '$lib/photos';
+	import { rankOf } from '$lib/measure';
 	import { normaliseSetNumber } from '$lib/rebrickable';
+	import {
+		measureTapped,
+		rankTapped,
+		widthFromConfirmed,
+		type TappedPiece
+	} from '$lib/scan-shortlist';
 	import Icon from '$lib/components/Icon.svelte';
 	import PartImage from '$lib/components/PartImage.svelte';
 
 	/** Picture sent to be identified, and the smaller one kept with the count (about 4 KB). */
 	const SEND_SIDE = 320;
 	const KEEP_SIDE = 160;
+	/** How many of the phone's own suggestions to show before the rest of the set. */
+	const SUGGESTIONS = 10;
 
 	/** How much of the view the aiming square covers. */
 	const SIZES = [
@@ -55,8 +64,14 @@
 	/** Where the aiming square is, as fractions of the view. */
 	let aim = $state({ x: 0.5, y: 0.5 });
 
-	/** The piece being identified: waiting, answered, failed, or just counted. */
-	let step = $state<'idle' | 'identifying' | 'choose' | 'failed' | 'counted'>('idle');
+	/** The tapped piece: being measured, waiting for the user to pick, or just counted. */
+	let step = $state<'idle' | 'measuring' | 'choose' | 'counted'>('idle');
+	/** What the phone measured, and its order of the set's parts, likeliest first. */
+	let piece = $state.raw<TappedPiece | null>(null);
+	let ranked = $state.raw<ChecklistRow[]>([]);
+	let sized = $state(false);
+	/** Brickognize's answer, only if the user asked for it. */
+	let asking = $state(false);
 	let found = $state.raw<Recognition | null>(null);
 	let problem = $state('');
 	let pieceUrl = $state('');
@@ -66,6 +81,10 @@
 
 	let stream: MediaStream | null = null;
 	let picture: Blob | null = null;
+	/** The aimed square, kept in case the user asks Brickognize. */
+	let aimed: HTMLCanvasElement | null = null;
+	/** Width of table in view, worked out from the last confirmed piece. */
+	let knownWidth: number | null = null;
 	let request: AbortController | null = null;
 	let gone = false;
 
@@ -73,12 +92,11 @@
 	const rowByKey = $derived(new Map(rows.map((r) => [r.key, r])));
 	const summary = $derived(summarise(rows));
 	const side = $derived(Math.min(viewWidth, viewHeight) * share);
-	const matches = $derived(found ? matchToSet(rows, found) : []);
+	const matches = $derived(found ? matchToSet(rows, found) : ranked.slice(0, SUGGESTIONS));
 	const others = $derived.by(() => {
-		if (!found) return [];
-		const all = byLikelyColour(rows, found);
+		const all = ranked.length ? ranked : found ? byLikelyColour(rows, found) : rows;
 		if (colour.trim()) return all.filter((r) => colourMatches(r.colorName, colour));
-		return all.filter((r) => !matches.includes(r)).slice(0, 12);
+		return all.filter((r) => !matches.some((m) => m.key === r.key)).slice(0, 12);
 	});
 	const last = $derived(scans.find((s) => s.scan.id === lastId)?.scan ?? null);
 	const lastRow = $derived(last ? (rowByKey.get(last.key) ?? null) : null);
@@ -157,7 +175,7 @@
 
 	/** Taps anywhere on the view aim at that spot and identify what is there. */
 	function onTap(event: MouseEvent) {
-		if (!view || step === 'identifying' || saving) return;
+		if (!view || step === 'measuring' || asking || saving) return;
 		const box = view.getBoundingClientRect();
 		// A keyboard "click" has no position: use the middle.
 		aim =
@@ -171,14 +189,14 @@
 	}
 
 	function scan() {
-		if (!video?.videoWidth || step === 'identifying' || saving) return;
+		if (!video?.videoWidth) return;
 		const square = aimInVideo(
 			{ x: aim.x * viewWidth, y: aim.y * viewHeight },
 			side,
 			{ width: viewWidth, height: viewHeight },
 			{ width: video.videoWidth, height: video.videoHeight }
 		);
-		return identify(cutSquare(video, square, SEND_SIDE));
+		return measure(video, video.videoWidth, square);
 	}
 
 	/** Without a live camera: the middle square of an ordinary photo. */
@@ -192,9 +210,9 @@
 			const w = 'naturalWidth' in source ? source.naturalWidth : source.width;
 			const h = 'naturalHeight' in source ? source.naturalHeight : source.height;
 			const s = Math.min(w, h);
-			const canvas = cutSquare(source, { x: (w - s) / 2, y: (h - s) / 2, side: s }, SEND_SIDE);
+			const middle = { x: (w - s) / 2, y: (h - s) / 2, side: s };
+			await measure(source, w, middle);
 			if ('close' in source) source.close();
-			await identify(canvas);
 		} catch {
 			cameraError = 'Could not open that photo. Try another.';
 		}
@@ -209,32 +227,64 @@
 		pieceUrl = URL.createObjectURL(picture);
 	}
 
-	async function identify(canvas: HTMLCanvasElement) {
-		request?.abort();
+	/** Shortlists the aimed piece by colour and size. Runs on the phone; nothing is sent. */
+	async function measure(source: CanvasImageSource, sourceWidth: number, square: Square) {
+		dismiss();
+		const canvas = cutSquare(source, square, SEND_SIDE);
+		aimed = canvas;
+		keep(canvas, null);
+		step = 'measuring';
+		// Let the panel appear before the measuring, which blocks for a moment.
+		await new Promise((r) => setTimeout(r, 30));
+		if (gone || aimed !== canvas) return;
+		try {
+			const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+			piece = measureTapped(pixels, square.side / sourceWidth);
+			if (piece) {
+				// The tapped piece is in the middle: trim the kept picture to it.
+				const long = piece.cutOff ? 1 : Math.min(1, (piece.long * sourceWidth) / square.side);
+				keep(canvas, { x: (1 - long) / 2, y: (1 - long) / 2, w: long, h: long });
+				sized = knownWidth !== null && !piece.cutOff;
+				ranked = rankTapped(rows, piece, knownWidth);
+			}
+		} catch (e) {
+			problem = e instanceof Error ? e.message : String(e);
+		}
+		step = 'choose';
+	}
+
+	/** The fallback: sends the small picture to Brickognize, only when the user asks. */
+	async function askOnline() {
+		const canvas = aimed;
+		if (!canvas || asking) return;
 		const mine = new AbortController();
 		request = mine;
-		step = 'identifying';
-		found = null;
+		asking = true;
 		problem = '';
-		colour = '';
 		try {
-			keep(canvas, null);
 			const result = await recognisePiece(toJpeg(canvas, 0.75), { signal: mine.signal });
 			if (mine.signal.aborted) return;
 			keep(canvas, result.box);
+			colour = '';
 			found = result;
-			step = 'choose';
 		} catch (e) {
-			if (mine.signal.aborted) return;
-			problem = e instanceof Error ? e.message : String(e);
-			step = 'failed';
+			if (!mine.signal.aborted) problem = e instanceof Error ? e.message : String(e);
+		} finally {
+			if (request === mine) asking = false;
 		}
 	}
 
 	function dismiss() {
 		request?.abort();
+		request = null;
+		asking = false;
+		aimed = null;
 		step = 'idle';
+		piece = null;
+		ranked = [];
+		sized = false;
 		found = null;
+		colour = '';
 		problem = '';
 	}
 
@@ -254,11 +304,20 @@
 	const confirmPiece = (row: ChecklistRow) =>
 		change(async () => {
 			if (!picture) return;
-			const saved = await addScan(setNum, row.key, picture);
+			const place = (list: ChecklistRow[]) => {
+				const at = rankOf(list, row.key);
+				return Number.isFinite(at) ? at : 0;
+			};
+			const saved = await addScan(setNum, row.key, picture, {
+				phoneRank: place(ranked),
+				sized,
+				...(found && { onlineRank: place(matchToSet(rows, found)) })
+			});
+			if (piece) knownWidth = widthFromConfirmed(piece, row.partName) ?? knownWidth;
 			counts = saved.counts;
 			scans = [{ scan: saved.scan, url: URL.createObjectURL(saved.scan.picture) }, ...scans];
 			lastId = saved.scan.id;
-			found = null;
+			dismiss();
 			step = 'counted';
 		});
 
@@ -336,7 +395,7 @@
 		></button>
 		<span
 			class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 outline outline-1 outline-body/60 {step ===
-			'identifying'
+				'measuring' || asking
 				? 'animate-pulse border-accent'
 				: 'border-white'}"
 			style="left: {aim.x * 100}%; top: {aim.y * 100}%; width: {side}px; height: {side}px"
@@ -345,7 +404,8 @@
 
 	{#if cameraOn}
 		<p class="mt-3 text-sm text-soft">
-			Move over the pieces and tap one. Fit it inside the square.
+			Move over the pieces and tap one. Fit it inside the square and keep the phone at about the
+			same height.
 		</p>
 		<div class="mt-2 flex items-center gap-2 text-sm">
 			<span class="label">Square</span>
@@ -369,11 +429,13 @@
 			is counted, then go on to the next.
 		</p>
 		<p class="mt-3 card p-3 text-sm leading-6 text-soft">
-			Each piece you tap is sent as a small picture to
+			Suggestions are worked out on this phone by colour and size, so nothing is sent. Only if you
+			tap
+			<strong>Identify online</strong> does a small picture of that piece go to
 			<a class="underline" href="https://brickognize.com/terms-of-service/" rel="external">
 				Brickognize
-			</a>, a separate service, to be identified. Its terms let it keep and reuse those pictures.
-			Only the square is sent, never the whole view, so keep people and papers out of it.
+			</a>, a separate service. Its terms let it keep and reuse those pictures, so keep people and
+			papers out of the square.
 		</p>
 		<button class="mt-4 btn-primary w-full gap-2" disabled={starting} onclick={startCamera}>
 			<Icon name="camera" class="size-5" />
@@ -432,10 +494,8 @@
 					<img src={pieceUrl} alt="" class="size-14 shrink-0 rounded-sm object-cover" />
 				{/if}
 				<div class="min-w-0 flex-1 text-sm">
-					{#if step === 'identifying'}
-						<p class="font-semibold">Identifying…</p>
-					{:else if step === 'failed'}
-						<p>{problem}</p>
+					{#if step === 'measuring'}
+						<p class="font-semibold">Measuring…</p>
 					{:else if step === 'counted' && lastRow && last}
 						<p class="truncate font-semibold">{lastRow.partName}</p>
 						<p class="text-xs text-muted">
@@ -443,18 +503,31 @@
 							<span class="font-mono">{lastRow.found}/{lastRow.needed}</span>
 						</p>
 					{:else if found?.unsure}
-						<p class="font-semibold">Not sure about this one</p>
-						<p class="text-xs text-muted">Move closer, or pick it below.</p>
-					{:else if matches.length}
-						<p class="font-semibold">Which one is it?</p>
-					{:else if found}
+						<p class="font-semibold">Brickognize isn't sure</p>
+						<p class="text-xs text-muted">Move closer and tap again, or pick it below.</p>
+					{:else if found && !matches.length}
 						<p class="font-semibold">Not in this set's list</p>
 						<p class="truncate text-xs text-muted">Looks like: {found.parts[0]?.name}</p>
+					{:else if found}
+						<p class="font-semibold">Which one is it?</p>
+						<p class="text-xs text-muted">Matched by Brickognize</p>
+					{:else if !piece}
+						<p class="font-semibold">Couldn't make out a piece</p>
+						<p class="text-xs text-muted">Tap it again, identify it online or pick it below.</p>
+					{:else}
+						<p class="font-semibold">Which one is it?</p>
+						<p class="text-xs text-muted">
+							{#if sized}
+								Closest by colour and size
+							{:else if piece.cutOff}
+								Closest by colour. For size too, fit it inside the square.
+							{:else}
+								Closest by colour. Size helps once you've confirmed a piece.
+							{/if}
+						</p>
 					{/if}
 				</div>
-				<button class="p-2 text-sm font-semibold text-soft" onclick={dismiss}>
-					{step === 'identifying' ? 'Cancel' : 'Close'}
-				</button>
+				<button class="p-2 text-sm font-semibold text-soft" onclick={dismiss}> Close </button>
 			</div>
 
 			{#if step === 'counted' && last}
@@ -468,7 +541,15 @@
 				</div>
 			{/if}
 
-			{#if problem && step !== 'failed'}
+			{#if step === 'choose' && !found}
+				<div class="border-b border-line p-3">
+					<button class="btn-secondary w-full" disabled={asking || saving} onclick={askOnline}>
+						{asking ? 'Asking Brickognize…' : 'Not listed? Identify online'}
+					</button>
+				</div>
+			{/if}
+
+			{#if problem}
 				<p class="mx-3 mt-3 rounded-md bg-accent-wash p-2 text-sm" role="alert">{problem}</p>
 			{/if}
 

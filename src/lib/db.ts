@@ -7,6 +7,7 @@ import {
 	type CountDelta,
 	type PhotoPiece
 } from './photos';
+import type { ScanOutcome } from './scan-shortlist';
 
 /** A set's inventory as fetched from Rebrickable, cached so a check works offline. */
 export type StoredInventory = {
@@ -48,6 +49,8 @@ export type StoredScan = {
 	/** A small picture trimmed to the piece (a few kilobytes). */
 	picture: Blob;
 	createdAt: string;
+	/** How it was found. Missing on scans saved before the phone made its own shortlist. */
+	outcome?: ScanOutcome;
 };
 
 type Setting = { key: string; value: string };
@@ -167,11 +170,17 @@ export async function listScans(setNum: string): Promise<StoredScan[]> {
 	return (await db.scans.where('setNum').equals(setNum).sortBy('createdAt')).reverse();
 }
 
+/** How every saved scan was found, across all sets. */
+export async function scanOutcomes(): Promise<ScanOutcome[]> {
+	return (await db.scans.toArray()).flatMap((s) => (s.outcome ? [s.outcome] : []));
+}
+
 /** Saves a confirmed scan and adds one to its part's count. Returns both. */
 export async function addScan(
 	setNum: string,
 	key: string,
-	picture: Blob
+	picture: Blob,
+	outcome: ScanOutcome
 ): Promise<{ scan: StoredScan; counts: Counts }> {
 	const scan: StoredScan = {
 		id: crypto.randomUUID(),
@@ -179,7 +188,8 @@ export async function addScan(
 		key,
 		quantity: 1,
 		picture,
-		createdAt: new Date().toISOString()
+		createdAt: new Date().toISOString(),
+		outcome
 	};
 	const counts = await db.transaction('rw', db.checks, db.scans, async () => {
 		await db.scans.add(scan);

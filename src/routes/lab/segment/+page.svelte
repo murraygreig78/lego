@@ -12,8 +12,9 @@
 
 	const hasWebGPU = typeof navigator !== 'undefined' && 'gpu' in navigator;
 
-	let device = $state<Device>(hasWebGPU ? 'webgpu' : 'wasm');
-	let mode = $state<Mode>('guided');
+	// The graphics chip is faster but gave corrupted outlines on a real phone.
+	let device = $state<Device>('wasm');
+	let mode = $state<Mode>('grid');
 	let stored = $state<{ photo: StoredPhoto; label: string }[]>([]);
 	let storedId = $state('');
 	let file = $state<File | null>(null);
@@ -169,7 +170,7 @@
 <p class="mt-2 text-sm leading-6 text-soft">
 	Runs a small AI model (SlimSAM) on this phone and times it. The first run downloads up to about 40
 	MB (the AI runtime and the model), so use Wi-Fi. After that the browser keeps a copy. The photo
-	stays on the phone.
+	stays on the phone. With the settings chosen below, allow about two minutes a photo.
 </p>
 
 <div class="mt-6 grid grid-cols-2 gap-2">
@@ -205,7 +206,7 @@
 	<legend class="label">Run on</legend>
 	<div class="mt-1 flex gap-2 text-sm">
 		<label class="flex items-center gap-2 card px-3 py-2 {hasWebGPU ? '' : 'opacity-40'}">
-			<input type="radio" bind:group={device} value="webgpu" disabled={!hasWebGPU} /> Graphics chip
+			<input type="radio" bind:group={device} value="webgpu" disabled={!hasWebGPU} /> Graphics chip (unreliable)
 		</label>
 		<label class="flex items-center gap-2 card px-3 py-2">
 			<input type="radio" bind:group={device} value="wasm" /> Processor
