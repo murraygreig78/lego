@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
+	import { scanOutcomes } from '$lib/db';
+	import { summariseOutcomes } from '$lib/scan-shortlist';
 	import Icon from '$lib/components/Icon.svelte';
+
+	let scans = $state.raw<ReturnType<typeof summariseOutcomes> | null>(null);
+	onMount(async () => (scans = summariseOutcomes(await scanOutcomes())));
+
+	const pct = (share: number) => `${Math.round(share * 100)}%`;
 </script>
 
 <a
@@ -35,3 +43,22 @@
 		</a>
 	</li>
 </ul>
+
+{#if scans?.phone.n}
+	<h2 class="mt-8 label">Your scans: right part in the top 1 / 3 / 10</h2>
+	<dl class="mt-2 divide-y divide-line card text-sm">
+		{#each [{ label: 'This phone, by colour and size', s: scans.phone }, { label: 'Brickognize, when asked', s: scans.online }] as { label, s } (label)}
+			<div class="flex items-center justify-between gap-3 px-4 py-3">
+				<dt>{label} <span class="text-muted">({s.n})</span></dt>
+				<dd class="font-mono whitespace-nowrap">
+					{s.n ? `${pct(s.top1)} / ${pct(s.top3)} / ${pct(s.top10)}` : '–'}
+				</dd>
+			</div>
+		{/each}
+	</dl>
+	<p class="mt-2 text-xs text-muted">
+		Counts each piece you confirmed in Scan pieces one by one. Size was used for {scans.sized} of
+		{scans.phone.n}. You only ask Brickognize about the hard ones, so its figure isn't a fair
+		comparison.
+	</p>
+{/if}

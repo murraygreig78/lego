@@ -18,15 +18,42 @@ import { label } from './split';
 
 export const STUD_MM = 8;
 
-/** A part's footprint in studs, short side first, read from its name; null if it has none. */
-export function studSize(partName: string): [number, number] | null {
-	const m = partName.match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)/i);
-	if (!m) return null;
-	const a = Number(m[1]);
-	const b = Number(m[2]);
-	if (!a || !b || a > 48 || b > 48) return null;
-	return a <= b ? [a, b] : [b, a];
+/**
+ * The outlines a part can show from above, in studs, short side first, read from its name. Empty
+ * if the name gives no size. Technic pins, bushes and axles have standard lengths; wheels and
+ * tyres are named in millimetres and may lie flat or stand up.
+ */
+export function partSizes(partName: string): [number, number][] {
+	const sides = partName.match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)/i);
+	if (sides) {
+		const a = Number(sides[1]);
+		const b = Number(sides[2]);
+		const short = Math.min(a, b);
+		const long = Math.max(a, b);
+		if (!short) return [];
+		if (/^(tyre|tire|wheel)\b(?! arch)/i.test(partName)) {
+			const d = long / STUD_MM;
+			return [
+				[d, d],
+				[short / STUD_MM, d]
+			];
+		}
+		return long > 48 ? [] : [[short, long]];
+	}
+	const axle = partName.match(/^Technic Axle (\d+(?:\.\d+)?)L?\b(?!\/)/i);
+	if (axle) return [[0.6, Number(axle[1])]];
+	if (/\d\/\d/.test(partName)) return []; // Half pins and bushes: no dependable length.
+	if (/^Technic Bush\b/i.test(partName)) return [[0.9, 1]];
+	if (/^Technic Pin Connector Round\b(?!.*1L)/i.test(partName)) return [[0.9, 2]];
+	if (/^Technic (Axle )?Pin\b(?! Connector)/i.test(partName)) {
+		return [[0.7, /\b(long|3L)\b/i.test(partName) ? 3 : 2]];
+	}
+	return [];
 }
+
+/** A part's usual outline in studs, short side first; null if its name gives none. */
+export const studSize = (partName: string): [number, number] | null =>
+	partSizes(partName)[0] ?? null;
 
 type Point = [number, number];
 
@@ -98,6 +125,8 @@ export type RegionMeasure = {
 	area: number;
 	/** Average colour inside the outline. */
 	rgb: string;
+	/** True if the outline runs off the picture, so its size can't be trusted. */
+	cutOff: boolean;
 };
 
 const hex = (r: number, g: number, b: number) =>
@@ -111,19 +140,29 @@ const hex = (r: number, g: number, b: number) =>
 
 /**
  * Measures the piece in a crop (some mat showing round it): the region under the centre, or the
- * largest region if the centre is mat.
+ * nearest one if the centre is mat (a hole in a beam, or a tap just beside the piece).
  */
 export function measureRegion(pixels: Pixels): RegionMeasure | null {
-	const { width, height, data } = pixels;
 	const { mask } = foregroundMask(pixels);
+	return measureMask(pixels, mask);
+}
+
+/** Measures the marked region under the centre of a picture, or the nearest one to it. */
+export function measureMask(pixels: Pixels, mask: Uint8Array): RegionMeasure | null {
+	const { width, height, data } = pixels;
 	const { labels, areas } = label(mask, width, height);
 	let target = labels[Math.floor(height / 2) * width + Math.floor(width / 2)];
 	if (!target) {
-		let bestArea = 0;
-		for (let id = 1; id < areas.length; id++) {
-			if (areas[id] > bestArea) {
-				bestArea = areas[id];
-				target = id;
+		// Ignore crumbs; a piece covers at least this much of its own crop.
+		const minArea = width * height * 0.004;
+		let nearest = Infinity;
+		for (let p = 0; p < labels.length; p++) {
+			if (!labels[p] || areas[labels[p]] < minArea) continue;
+			const x = p % width;
+			const d = (x - width / 2) ** 2 + ((p - x) / width - height / 2) ** 2;
+			if (d < nearest) {
+				nearest = d;
+				target = labels[p];
 			}
 		}
 	}
@@ -155,6 +194,7 @@ export function measureRegion(pixels: Pixels): RegionMeasure | null {
 	}
 	if (n < 4) return null;
 	const { long, short } = minAreaRect(edge);
+	const cutOff = edge.some(([x, y]) => x === 0 || y === 0 || x === width - 1 || y === height - 1);
 	const median = (h: Uint32Array) => {
 		let seen = 0;
 		for (let v = 0; v < 256; v++) {
@@ -163,7 +203,13 @@ export function measureRegion(pixels: Pixels): RegionMeasure | null {
 		}
 		return 255;
 	};
-	return { long, short, area: n, rgb: hex(median(hist[0]), median(hist[1]), median(hist[2])) };
+	return {
+		long,
+		short,
+		area: n,
+		rgb: hex(median(hist[0]), median(hist[1]), median(hist[2])),
+		cutOff
+	};
 }
 
 /** How far a measured size is from a part's footprint: 0 is exact, ln 2 is double. */
@@ -274,9 +320,10 @@ const UNKNOWN_SIZE = 1;
 export function matchScore(row: ChecklistRow, reading: PieceReading, useSize: boolean): number {
 	const colour = colourDistance(reading.rgb, row.colorRgb) / 10;
 	if (!useSize) return colour;
-	const studs = studSize(row.partName);
-	if (!studs || !reading.longMm || !reading.shortMm) return colour + UNKNOWN_SIZE;
-	return colour + 4 * sizeError(reading.longMm, reading.shortMm, studs);
+	const { longMm, shortMm } = reading;
+	const sizes = partSizes(row.partName);
+	if (!sizes.length || !longMm || !shortMm) return colour + UNKNOWN_SIZE;
+	return colour + 4 * Math.min(...sizes.map((size) => sizeError(longMm, shortMm, size)));
 }
 
 /** The set's parts ordered best match first. */

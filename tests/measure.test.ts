@@ -54,7 +54,7 @@ describe('studSize', () => {
 
 	it('returns null when the name has no size', () => {
 		expect(studSize('Minifig Torso')).toBeNull();
-		expect(studSize('Technic Axle 3')).toBeNull();
+		expect(studSize('Technic Axle and Pin Connector Angled')).toBeNull();
 	});
 });
 

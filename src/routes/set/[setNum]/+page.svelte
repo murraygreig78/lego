@@ -107,7 +107,9 @@
 		class="mt-2 btn-secondary w-full gap-2"
 		href={resolve('/set/[setNum]/photos', { setNum: setNum ?? '' })}
 	>
-		{photoCount ? `Photos (${photoCount})` : 'Photograph many at once'}
+		{photoCount
+			? `Photos (${photoCount}) · experimental`
+			: 'Photograph many at once · experimental'}
 	</a>
 
 	<div

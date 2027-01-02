@@ -7,6 +7,7 @@ import {
 	applyGains,
 	fitGains,
 	fitScale,
+	partSizes,
 	rankOf,
 	rankStats,
 	shortlist,
@@ -69,7 +70,7 @@ export type Report = {
 
 export function runShortlistTest(photos: PhotoMeasures[], rows: ChecklistRow[]): Report {
 	const byKey = new Map(rows.map((r) => [r.key, r]));
-	const footprints = rows.map((r) => studSize(r.partName)).filter((s) => s !== null);
+	const footprints = rows.flatMap((r) => partSizes(r.partName));
 	const palette = [...new Set(rows.map((r) => r.colorRgb))];
 	const cases: CaseResult[] = [];
 	const photoResults: PhotoResult[] = [];

@@ -149,6 +149,14 @@ export function foregroundMask(pixels: Pixels): { mask: Uint8Array; background: 
 export const erode = (mask: Uint8Array, width: number, height: number) =>
 	morph(mask, width, height, true);
 
+/** Exported for tapped pieces: fills gaps up to `by` pixels wide, such as highlights. */
+export function fillGaps(mask: Uint8Array, width: number, height: number, by: number): Uint8Array {
+	let out = mask;
+	for (let i = 0; i < by; i++) out = morph(out, width, height, false);
+	for (let i = 0; i < by; i++) out = morph(out, width, height, true);
+	return out;
+}
+
 export function detectPieces(pixels: Pixels, options: DetectOptions = {}): Detection {
 	const { width, height, data } = pixels;
 	const total = width * height;
