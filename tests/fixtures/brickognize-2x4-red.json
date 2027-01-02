@@ -1,0 +1,120 @@
+{
+	"listing_id": "qry-test",
+	"bounding_box": {
+		"left": 9.095609664916992,
+		"upper": 39.917484283447266,
+		"right": 182.94451332092285,
+		"lower": 151.37357711791992,
+		"image_width": 192.0,
+		"image_height": 192.0,
+		"score": 0.9790565371513367
+	},
+	"items": [
+		{
+			"id": "3001",
+			"name": "Brick 2 x 4",
+			"img_url": "https://storage.googleapis.com/brickognize-static/thumbnails/v5.0/part/3001/5.webp",
+			"external_sites": [
+				{
+					"name": "bricklink",
+					"url": "https://www.bricklink.com/v2/catalog/catalogitem.page?P=3001"
+				}
+			],
+			"category": "Brick",
+			"type": "part",
+			"score": 0.6661825776100159
+		},
+		{
+			"id": "3001old",
+			"name": "Brick 2 x 4 without Cross Supports",
+			"img_url": "https://storage.googleapis.com/brickognize-static/thumbnails/v5.0/part/3001old/5.webp",
+			"external_sites": [
+				{
+					"name": "bricklink",
+					"url": "https://www.bricklink.com/v2/catalog/catalogitem.page?P=3001old"
+				}
+			],
+			"category": "Brick",
+			"type": "part",
+			"score": 0.4654291570186615
+		},
+		{
+			"id": "2456",
+			"name": "Brick 2 x 6",
+			"img_url": "https://storage.googleapis.com/brickognize-static/thumbnails/v5.0/part/2456/5.webp",
+			"external_sites": [
+				{
+					"name": "bricklink",
+					"url": "https://www.bricklink.com/v2/catalog/catalogitem.page?P=2456"
+				}
+			],
+			"category": "Brick",
+			"type": "part",
+			"score": 0.42745664715766907
+		},
+		{
+			"id": "3001c01",
+			"name": "Magnet Brick 2 x 4",
+			"img_url": "https://storage.googleapis.com/brickognize-static/thumbnails/v5.0/part/3001c01/5.webp",
+			"external_sites": [
+				{
+					"name": "bricklink",
+					"url": "https://www.bricklink.com/v2/catalog/catalogitem.page?P=3001c01"
+				}
+			],
+			"category": "Magnet",
+			"type": "part",
+			"score": 0.4265480935573578
+		},
+		{
+			"id": "3001special",
+			"name": "Brick 2 x 4 special (special bricks, test bricks and/or prototypes)",
+			"img_url": "https://storage.googleapis.com/brickognize-static/thumbnails/v5.0/part/3001special/5.webp",
+			"external_sites": [
+				{
+					"name": "bricklink",
+					"url": "https://www.bricklink.com/v2/catalog/catalogitem.page?P=3001special"
+				}
+			],
+			"category": "Brick",
+			"type": "part",
+			"score": 0.40624427795410156
+		},
+		{
+			"id": "7049c02",
+			"name": "Brick, Modified 2 x 4 with Wheels Holder, Trans-Clear Bottom",
+			"img_url": "https://storage.googleapis.com/brickognize-static/thumbnails/v5.0/part/7049c02/1.webp",
+			"external_sites": [
+				{
+					"name": "bricklink",
+					"url": "https://www.bricklink.com/v2/catalog/catalogitem.page?P=7049c02"
+				}
+			],
+			"category": "Brick, Modified",
+			"type": "part",
+			"score": 0.39054036140441895
+		}
+	],
+	"colors": [
+		{
+			"id": "5",
+			"name": "Red",
+			"score": 0.6750565767288208
+		},
+		{
+			"id": "17",
+			"name": "Trans-Red",
+			"score": 0.21398624777793884
+		},
+		{
+			"id": "59",
+			"name": "Dark Red",
+			"score": 0.16362735629081726
+		},
+		{
+			"id": "175",
+			"name": "Warm Pink",
+			"score": 0.0971444621682167
+		}
+	]
+}

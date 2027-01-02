@@ -72,8 +72,8 @@
 
 	async function reset() {
 		const message = photoCount
-			? 'Clear all counts for this set? Photos are kept, but their pieces become unassigned.'
-			: 'Clear all counts for this set?';
+			? 'Clear all counts and scanned pieces for this set? Photos are kept, but their pieces become unassigned.'
+			: 'Clear all counts and scanned pieces for this set?';
 		if (!setNum || !confirm(message)) return;
 		await resetCheck(setNum);
 		counts = {};
@@ -98,11 +98,16 @@
 	</div>
 
 	<a
-		class="mt-4 btn-secondary w-full gap-2"
+		class="mt-4 btn-primary w-full gap-2"
+		href={resolve('/set/[setNum]/scan', { setNum: setNum ?? '' })}
+	>
+		<Icon name="camera" class="size-5" /> Scan pieces one by one
+	</a>
+	<a
+		class="mt-2 btn-secondary w-full gap-2"
 		href={resolve('/set/[setNum]/photos', { setNum: setNum ?? '' })}
 	>
-		<Icon name="camera" class="size-5" />
-		{photoCount ? `Photos (${photoCount})` : 'Photograph pieces'}
+		{photoCount ? `Photos (${photoCount})` : 'Photograph many at once'}
 	</a>
 
 	<div

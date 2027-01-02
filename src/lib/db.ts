@@ -38,6 +38,18 @@ export type StoredPhoto = {
 	pieces: PhotoPiece[];
 };
 
+/** A piece identified with the camera and confirmed by the user. */
+export type StoredScan = {
+	id: string;
+	setNum: string;
+	/** The checklist row (`partNum:colorId`) it was counted towards. */
+	key: string;
+	quantity: number;
+	/** A small picture trimmed to the piece (a few kilobytes). */
+	picture: Blob;
+	createdAt: string;
+};
+
 type Setting = { key: string; value: string };
 
 const db = new Dexie('lego-set-check') as Dexie & {
@@ -45,6 +57,7 @@ const db = new Dexie('lego-set-check') as Dexie & {
 	checks: EntityTable<StoredCheck, 'setNum'>;
 	settings: EntityTable<Setting, 'key'>;
 	photos: EntityTable<StoredPhoto, 'id'>;
+	scans: EntityTable<StoredScan, 'id'>;
 };
 
 db.version(1).stores({
@@ -55,6 +68,10 @@ db.version(1).stores({
 
 db.version(2).stores({
 	photos: 'id, setNum, createdAt'
+});
+
+db.version(3).stores({
+	scans: 'id, setNum, createdAt'
 });
 
 export async function getSavedApiKey(): Promise<string> {
@@ -81,10 +98,11 @@ export async function saveCounts(setNum: string, counts: Counts): Promise<void> 
 	await db.checks.put({ setNum, counts, startedAt: existing?.startedAt ?? now, updatedAt: now });
 }
 
-/** Clears a set's counts, and the piece assignments in its photos that fed them. */
+/** Clears a set's counts, its scans, and the assignments in its photos that fed them. */
 export async function resetCheck(setNum: string): Promise<void> {
-	await db.transaction('rw', db.checks, db.photos, async () => {
+	await db.transaction('rw', db.checks, db.photos, db.scans, async () => {
 		await db.checks.delete(setNum);
+		await db.scans.where('setNum').equals(setNum).delete();
 		await db.photos
 			.where('setNum')
 			.equals(setNum)
@@ -144,6 +162,52 @@ export async function deletePhoto(photo: StoredPhoto): Promise<void> {
 	});
 }
 
+/** A set's scans, newest first. */
+export async function listScans(setNum: string): Promise<StoredScan[]> {
+	return (await db.scans.where('setNum').equals(setNum).sortBy('createdAt')).reverse();
+}
+
+/** Saves a confirmed scan and adds one to its part's count. Returns both. */
+export async function addScan(
+	setNum: string,
+	key: string,
+	picture: Blob
+): Promise<{ scan: StoredScan; counts: Counts }> {
+	const scan: StoredScan = {
+		id: crypto.randomUUID(),
+		setNum,
+		key,
+		quantity: 1,
+		picture,
+		createdAt: new Date().toISOString()
+	};
+	const counts = await db.transaction('rw', db.checks, db.scans, async () => {
+		await db.scans.add(scan);
+		return applyToCounts(setNum, { [key]: 1 });
+	});
+	return { scan, counts };
+}
+
+/** Counts one more piece identical to a scan. Returns the new counts. */
+export async function addSamePiece(id: string): Promise<Counts | null> {
+	return db.transaction('rw', db.checks, db.scans, async () => {
+		const scan = await db.scans.get(id);
+		if (!scan) return null;
+		await db.scans.update(id, { quantity: scan.quantity + 1 });
+		return applyToCounts(scan.setNum, { [scan.key]: 1 });
+	});
+}
+
+/** Removes a scan and takes its pieces off the count. Returns the new counts. */
+export async function removeScan(id: string): Promise<Counts | null> {
+	return db.transaction('rw', db.checks, db.scans, async () => {
+		const scan = await db.scans.get(id);
+		if (!scan) return null;
+		await db.scans.delete(id);
+		return applyToCounts(scan.setNum, { [scan.key]: -scan.quantity });
+	});
+}
+
 /** Records that a set was opened, so it moves to the top of the home page's list. */
 export async function markOpened(setNum: string): Promise<void> {
 	await db.inventories.update(setNum, { openedAt: new Date().toISOString() });
@@ -170,11 +234,12 @@ export async function recentSets(): Promise<RecentSet[]> {
 		.sort((a, b) => b.lastUsed.localeCompare(a.lastUsed));
 }
 
-/** Takes a set off the list: its parts list, counts and photos. */
+/** Takes a set off the list: its parts list, counts, photos and scans. */
 export async function forgetSet(setNum: string): Promise<void> {
-	await db.transaction('rw', db.inventories, db.checks, db.photos, async () => {
+	await db.transaction('rw', db.inventories, db.checks, db.photos, db.scans, async () => {
 		await db.inventories.delete(setNum);
 		await db.checks.delete(setNum);
 		await db.photos.where('setNum').equals(setNum).delete();
+		await db.scans.where('setNum').equals(setNum).delete();
 	});
 }
